@@ -4,8 +4,10 @@
 
 This is the general-position variant of Erdős Problem #655 as stated in [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures) (`erdos_655.variants.general_position`). The printed question, without the general-position condition, has a negative answer: the regular n-gon (Hunter). We claim only the variant.
 
-## Paper (draft)
+## Paper
 
-`paper/erdos-655-draft-2026-12-05.pdf`: draft of 5 December 2026, 9 pages, by Max Guillabert and C. Camelo (University of Warwick). Not yet refereed; an independent read is in progress. The proof uses Pham, Tran and Shen, arXiv:2612.00068, Cor. 1.3, together with results of Pach and de Zeeuw, Mansfield and Passant, and Cardinal, Payne and Solomon.
+`paper/erdos-655.pdf`: *Erdős Problem #655 in general position: distinct distances for planar point sets with at most two points on each pinned circle*, Max Guillabert and C. Camelo (University of Warwick), 5 December 2026, 8 pages. Two independent reads passed. The proof uses Pham, Tran and Shen, arXiv:2612.00068, Cor. 1.3, together with results of Pach and de Zeeuw, Mansfield and Passant, and Cardinal, Payne and Solomon.
 
-SHA-256 of the draft: `9aa85614467095d1a9e00497ae107e116be958c77243033c96d964c77377a09a`
+SHA-256: `98871dceb0431fc91a149ac3feb43ae6e2625b6b028e9860c10894b24bcebd5c`
+
+An earlier draft of the same day had SHA-256 `9aa85614467095d1a9e00497ae107e116be958c77243033c96d964c77377a09a`.
