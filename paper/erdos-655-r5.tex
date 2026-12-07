@@ -1,0 +1,834 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array,alltt}
+\usepackage{url}
+\def\UrlBreaks{\do\/\do\.\do\_}
+\usepackage[hidelinks,pdfauthor={Max Guillabert; C. Camelo},pdfcreator={},pdfproducer={}]{hyperref}
+\emergencystretch=2em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{inputthm}{Theorem}
+\renewcommand{\theinputthm}{\Alph{inputthm}}
+\theoremstyle{remark}
+\newtheorem{remark}[lemma]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\dT}{\operatorname{dist}_{\T}}
+\renewcommand{\arg}{\operatorname{arg}}
+
+\title[Erd\H{o}s Problem \#655 in general position]{Erd\H{o}s Problem \#655 in general position: distinct distances for planar point sets with at most two points on each pinned circle}
+
+\author{Max Guillabert}
+\email{max@crxfx.com}
+\author{C.~Camelo}
+\address[C.~Camelo]{University of Warwick}
+\email{u5686400@live.warwick.ac.uk}
+
+\date{7 December 2026}
+\subjclass[2020]{Primary 52C10}
+\keywords{distinct distances, Erd\H{o}s Problem \#655, general position, regular polygon, rigid motions, incidences of lines, point--plane incidences}
+
+\begin{document}
+
+\begin{abstract}
+Erd\H{o}s Problem \#655, posed by Erd\H{o}s and Pach, asks whether every $n$-point set in the plane such that no circle centred at one of the points contains three of the others must determine at least $(1+c)n/2$ distinct distances for some constant $c>0$ and all sufficiently large $n$. The regular $n$-gon satisfies this condition and determines $\lfloor n/2\rfloor$ distances, so the literal printed statement has a negative answer (Z.~Hunter). We prove the general-position variant recorded in Formal Conjectures (\path{erdos_655.variants.general_position}): if, in addition, no three points are collinear and no four points lie on a common circle, then the set determines at least $(1+c)n/2$ distinct distances for an absolute constant $c>0$ and all sufficiently large $n$. The proof combines a stability theorem of Pham, Tran and Shen for sets with nearly equal disk counts with an energy bound for point sets close to a regular polygon. For the rich rigid motions in that bound we give a direct argument for near-polygon sets, based on the energy bound of Petridis, Roche-Newton, Rudnev and Warren and on Rudnev's point--plane incidence bound over $\mathbb C$, which we derive from a bipartite Guth--Katz bound by de Zeeuw's reduction; it replaces the structure theorem of Mansfield and Passant used in earlier revisions. We record the exact correspondence with Formal Conjectures and a complete Lean~4 proof of the formal statement, with no hypotheses and only the standard axioms.
+\end{abstract}
+
+\maketitle
+\begin{center}\small
+Max Guillabert\\
+C.~Camelo, University of Warwick\\[3pt]
+{\footnotesize Revision r5, 7 December 2026 \quad$\cdot$\quad Licence: CC BY 4.0 (Formal Conjectures excerpts: Apache-2.0)}
+\end{center}
+
+\section{Introduction}
+
+For a finite set $X\subset\R^2$, write
+\[
+\cD(X)=\{|x-y|:x,y\in X,\ x\neq y\},\qquad D(X)=|\cD(X)|,
+\]
+and for $x\in X$ and $r>0$ write
+\[
+a_x(r)=|\{y\in X:|x-y|=r\}|.
+\]
+We consider the two geometric conditions matching Formal Conjectures \cite{FC}:
+\begin{itemize}
+\item[(A2)] (\emph{valid}, \texttt{IsValid}): for every $x\in X$ and every $r>0$, the circle $\{y\in\R^2:|y-x|=r\}$ contains fewer than three points of $X$, that is, $a_x(r)\le 2$;
+\item[(G)] (\emph{in general position}, \texttt{InGeneralPosition}): no three distinct points of $X$ are collinear (\texttt{NonTrilinear}) and no four distinct points of $X$ lie on a common circle (\texttt{NoFourConcyclic}).
+\end{itemize}
+Under (A2), every point $x\in X$ satisfies $n-1=\sum_{r\in\cD(X)}a_x(r)\le 2D(X)$, so $D(X)\ge(n-1)/2$. Erd\H{o}s Problem \#655 \cite{Er97e,EP}, attributed to Erd\H{o}s and Pach, asks whether (A2) forces $D(X)\ge(1+c)n/2$ for some constant $c>0$ and all sufficiently large $n$. The regular $n$-gon satisfies (A2) and determines $\lfloor n/2\rfloor$ distinct distances, so the answer to the literal printed question is negative; this counterexample is due to Z.~Hunter \cite{EP,FC}, and P.~Chojecki \cite{Ch26} shows that $\lfloor n/2\rfloor$ is the exact minimum under (A2) alone (and under convexity or non-collinearity alone).
+
+As noted in \cite{EP}, in the spirit of related conjectures of Erd\H{o}s, a general-position assumption was presumably intended. Formal Conjectures records this statement as \path{erdos_655.variants.general_position} \cite{FC}, with general position defined by (G) in \path{FormalConjecturesForMathlib/Geometry/2d.lean}. Because every regular $n$-gon with $n\ge 4$ has four concyclic points, condition (G) excludes it. This general-position variant is the exact theorem we prove.
+
+\begin{theorem}[Formal Conjectures \path{erdos_655.variants.general_position}]\label{thm:main}
+There exists an absolute constant $c>0$ such that for all sufficiently large integers $n$, every finite set $X\subset\R^2$ with $|X|=n$ satisfying {\rm(A2)} (\texttt{IsValid}) and {\rm(G)} (\texttt{InGeneralPosition}) satisfies
+\[
+D(X)\ge (1+c)\frac{n}{2}.
+\]
+\end{theorem}
+
+\subsection*{Proof overview}
+The argument proceeds by contradiction and rests on two steps. First, if a sequence of sets $X_j$ satisfying (A2) and (G) has $k_j=2D(X_j)-n_j+1=o(n_j)$, then every point sees almost the same multiset of distances, so closed disks of any given radius centred at points of $X_j$ contain the same number of points up to $k_j$; the stability theorem of Pham, Tran and Shen \cite{PTS} then places every point of $X_j$ uniformly close to a vertex of a regular $n_j$-gon. Second, the small distance count forces the distance energy $E(X_j)$ (the number of ordered pairs of equal-length directed segments) to be at least $(2-o(1))n_j^3$, whereas any set satisfying (A2) and (G) with $D(X_j)\le n_j$ and uniform proximity to a regular $n_j$-gon has $E(X_j)=o(n_j^3)$. This energy upper bound combines the Elekes--Sharir encoding \cite{ES} of planar rotations by lines in $\R^3$, the Guth--Katz incidence bound in the form of Cardinal, Payne and Solomon \cite{CPS} (after \cite{GK,SS}), the conic distinct-distances bound of Pach and de Zeeuw \cite{PdZ}, the angular localisation of Pham and Shen \cite{PS}, and a bound on planes rich in Elekes--Sharir lines (Lemma~\ref{lem:richplanes}). Section~\ref{sec:mplite} proves that bound for near-polygon sets: rich planes give many rich direct isometries, whose group energy is large; the energy bound of Petridis, Roche-Newton, Rudnev and Warren \cite{PRRW} then forces many rich translations, and near a regular polygon rich translations are few. The energy bound rests on Rudnev's point--plane bound over $\C$ \cite{Ru}, which we derive from a bipartite Guth--Katz bound by the reduction of de Zeeuw \cite{dZ}. Revisions r1--r4 used the structure theorem of Mansfield and Passant \cite[Theorem~1.6]{MP} at this point; Section~\ref{sec:mplite} follows their energy route.
+
+\section{Results used}
+
+For $p\in\R^2$ and $r\ge0$ let $B(p,r)=\{x\in\R^2:|x-p|\le r\}$ be the closed disk. We state the four outside theorems used in the proof. The Lean~4 development of Section~\ref{sec:lean} proves each of them in the form the proof uses (Remarks~\ref{rem:interface} and \ref{rem:conic-exp} for Theorems~\ref{thm:PTS} and \ref{thm:PdZ}).
+
+\begin{inputthm}[Pham--Tran--Shen {\cite[Corollary~1.3]{PTS}}]\label{thm:PTS}
+Let $P\subset\R^2$ consist of $n\ge3$ distinct points, with diameter $L$ and centroid $b$. Suppose that for some $k\ge0$,
+\[
+|P\cap B(p,r)|-|P\cap B(q,r)|\le k\qquad(p,q\in P,\ r\ge0).
+\]
+There is a regular $n$-gon centred at $b$ with circumradius $L/2$ and a bijection $p_j\leftrightarrow v_j$ from $P$ to its vertices such that
+\[
+\max_{1\le j\le n}|p_j-v_j|\le C_0L\,\frac{k+1}{n}
+\]
+for an absolute constant $C_0$.
+\end{inputthm}
+
+The bound holds for every point of $P$; no exceptional set is allowed. We use only the qualitative consequence that $\max_j|p_j-v_j|/L\to0$ when $n\to\infty$ and $k/n\to0$. Remark~\ref{rem:interface} discusses this interface.
+
+\begin{inputthm}[Pach--de Zeeuw {\cite[Theorem~1.1]{PdZ}}]\label{thm:PdZ}
+Let $C$ be a plane algebraic curve of degree $d$ that does not contain a line or a circle. Then any set of $m\ge2$ points on $C$ determines at least $c_d m^{4/3}$ distinct distances, where $c_d>0$ depends only on $d$.
+\end{inputthm}
+
+A direct isometry of the plane is a map $x\mapsto Ax+t$ with $A\in SO(2)$ and $t\in\R^2$; an indirect isometry has $A\in O(2)\setminus SO(2)$.
+
+A \emph{regulus} is a doubly ruled quadric surface in $\R^3$, that is, a hyperboloid of one sheet or a hyperbolic paraboloid.
+
+\begin{inputthm}[Cardinal--Payne--Solomon {\cite[Theorem~3.4]{CPS}}, after Guth--Katz {\cite[Theorem~2.10]{GK}} and Sharir--Solomon \cite{SS}]\label{thm:CPS}
+There is an absolute constant $C_1$ such that the following holds. Let $\cL$ be a set of $m$ lines in $\R^3$ such that no plane and no regulus contains more than $s$ lines of $\cL$. Then the number of points of $\R^3$ lying on at least two lines of $\cL$ is at most $C_1(m^{3/2}+sm)$.
+\end{inputthm}
+
+The last input is a bipartite form of the Guth--Katz bound over $\C$. Two lines of $\C^3$ \emph{meet} if they are distinct and have a common point.
+
+\begin{inputthm}[bipartite Guth--Katz bound; de Zeeuw {\cite[Lemma~3.1]{dZ}}, after Guth--Katz \cite{GK} and Koll\'ar \cite{Ko}]\label{thm:bip}
+There is an absolute constant $C_2\ge1$ such that the following holds. Let $L$ and $M$ be finite sets of lines in $\C^3$, each consisting of pairwise disjoint lines, and let $s,t\ge0$. Suppose that no nonzero polynomial $f\in\C[x_0,x_1,x_2]$ of degree at most two vanishes on at least $s$ lines of $L$ and on at least $t$ lines of $M$. Then the number of pairs $(\ell,m)\in L\times M$ such that $\ell$ and $m$ meet is at most
+\[
+C_2\big(|L|^{1/2}|M|+|L|\,|M|^{1/2}+t|L|+s|M|\big).
+\]
+\end{inputthm}
+
+In \cite[Lemma~3.1]{dZ} the bound $O(|L|^{1/2}|M|+t|L|+s|M|)$ is stated for $|L|\le|M|$ over any field (with a size condition in positive characteristic), for the number of points lying on a line of $L$ and a line of $M$, under the condition that no quadric contains $s$ lines of $L$ and $t$ lines of $M$. The form above follows. A quadric or a plane that contains $s$ lines of $L$ and $t$ lines of $M$ is $Z(f)$ for a nonzero $f$ of degree at most two, so the hypothesis above implies that of \cite[Lemma~3.1]{dZ}. Lines in $L\cap M$ meet no other line of $L$, so they may be removed from $M$. For pairwise disjoint families each common point lies on exactly one line of $L$ and one line of $M$, so points and meeting pairs correspond. The case $|L|>|M|$ follows by exchanging $(L,s)$ and $(M,t)$. The proof of \cite{dZ} uses the tools of Koll\'ar \cite{Ko}. The Lean development proves Theorem~\ref{thm:bip} directly, with $C_2=10^5$ and coefficient one on $t|L|+s|M|$ (Remark~\ref{rem:bip-lean}).
+
+\section{Set-up}
+
+Throughout, $X\subset\R^2$ has $n$ points, $\cD=\cD(X)$, $D=|\cD|$, and
+\[
+k=2D-n+1,\qquad E=\sum_{r\in\cD}\Big(\sum_{x\in X}a_x(r)\Big)^2 .
+\]
+$E$ is the number of ordered pairs $\big((p_1,p_2),(q_1,q_2)\big)$ of directed segments with $p_1\ne p_2$, $q_1\ne q_2$ in $X$ and $|p_1-p_2|=|q_1-q_2|$. We call $(p_1,p_2)$ the \emph{source} and $(q_1,q_2)$ the \emph{target}. Under (A2) a source of length $r$ has $\sum_x a_x(r)\le 2n$ targets. Let $M_2(X)$ be the largest number of points of $X$ on the zero set of a nonzero polynomial $f\in\R[x,y]$ of degree at most two. All of (A2), (G), $D$, $E$ and $M_2$ are invariant under similarities.
+
+\begin{lemma}[equal disk counts]\label{lem:disk}
+Assume {\rm(A2)}. Then $k\ge0$ and, for all $x,y\in X$ and every $R\ge0$,
+\[
+\big|\,|X\cap B(x,R)|-|X\cap B(y,R)|\,\big|\le k .
+\]
+Moreover, if $b$ is the centroid and $L$ the diameter of $X$, then $\big||x-b|^2-|y-b|^2\big|\le kL^2/n$ for all $x,y\in X$.
+\end{lemma}
+
+\begin{proof}
+For $x\in X$, $\sum_{r\in\cD}a_x(r)=n-1$, hence $\sum_{r\in\cD}(2-a_x(r))=2D-n+1=k$, and every term is in $\{0,1,2\}$ by (A2). In particular $k\ge0$. Put $\delta_x(R)=\sum_{r\in\cD,\,r\le R}(2-a_x(r))\in[0,k]$ and $N(R)=|\cD\cap(0,R]|$. Since $B(x,R)$ is closed and contains $x$,
+\[
+|X\cap B(x,R)|=1+\sum_{r\in\cD,\,r\le R}a_x(r)=1+2N(R)-\delta_x(R).
+\]
+$N(R)$ does not depend on $x$, so the difference of two such counts is $\delta_y(R)-\delta_x(R)\in[-k,k]$.
+
+For the second claim, $\sum_{y\in X}|x-y|^2=\sum_{r\in\cD}a_x(r)r^2=2\sum_{r\in\cD}r^2-T_x$ with $T_x=\sum_{r\in\cD}(2-a_x(r))r^2\in[0,kL^2]$. Also $\sum_{y}|x-y|^2=n|x-b|^2+\sum_y|y-b|^2$. Subtracting the two identities for $x$ and $y$ gives $n(|x-b|^2-|y-b|^2)=T_y-T_x\in[-kL^2,kL^2]$.
+\end{proof}
+
+For $p\in\R^2\setminus\{0\}$ let $\arg p\in\T=\R/2\pi\mathbb Z$, and let $\dT$ be the distance on $\T$ (the smaller of the two arc lengths). Let $V_n=\{(\cos(2\pi j/n),\sin(2\pi j/n)):0\le j<n\}$.
+
+\begin{lemma}[polygon structure]\label{lem:poly}
+Let $X$ satisfy {\rm(A2)}, $n\ge3$. After a similarity taking the centroid to $0$, the diameter to $2$, and a suitable rotation, there is a bijection $\phi:X\to V_n$ with
+\[
+|x-\phi(x)|\le h\quad\text{for every }x\in X,\qquad h=2C_0\,\frac{k+1}{n}.
+\]
+If $h\le1/2$, then for every $x\in X$ we have $1-h\le|x|\le1+h$ and $\dT(\arg x,\arg\phi(x))\le2h$, and every closed arc $I\subset\T$ of length $u$ satisfies
+\[
+|\{x\in X:\arg x\in I\}|\le n(u+4h)+1 .
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:disk} the hypothesis of Theorem~\ref{thm:PTS} holds with this $k$; for the ordered pair $(p,q)$ and every $r\ge0$ the difference is at most $k$. With $L=2$ the polygon of Theorem~\ref{thm:PTS} has circumradius $1$ and centre $0$; rotate it onto $V_n$. The displacement bound is $C_0\cdot2\cdot(k+1)/n=h$ for every point. If $|x-v|\le h\le1/2$ with $|v|=1$, then $\big||x|-1\big|\le h$ and the angle between $x$ and $v$ is at most $\arcsin h\le2h$. A point with angle in $I$ is matched to a vertex with angle in the arc $I'$ obtained by enlarging $I$ by $2h$ on both sides, and $I'$ contains at most $n(u+4h)/(2\pi)+1$ vertices of $V_n$.
+\end{proof}
+
+\begin{remark}\label{rem:interface}
+Lemma~\ref{lem:disk} gives the hypothesis of Theorem~\ref{thm:PTS} exactly: closed disks, every ordered pair of centres in $X$, every radius $r\ge0$, and the single constant $k=2D-n+1$. The conclusion bounds the displacement of every point of $X$. The second part of Lemma~\ref{lem:disk} shows directly that the points of $X$ are almost equidistant from the centroid. The qualitative statement used here follows from \cite[Lemmas~2.1 and 2.3--2.6]{PTS} and the fact that weak convergence of measures on the circle to the uniform measure implies uniform convergence of the masses of arcs; the linear rate of \cite[Lemma~2.7]{PTS} is not needed.
+\end{remark}
+
+\begin{lemma}[few points on conics]\label{lem:conic}
+Assume {\rm(G)} and $D\le n$. Then $M_2(X)\le\max\{4,(n/c_2)^{3/4}\}$, with $c_2$ from Theorem~\ref{thm:PdZ}.
+\end{lemma}
+
+\begin{proof}
+Let $f\ne0$ have degree at most two. If $f$ has degree zero, $Z(f)$ is empty. If $f$ has degree one, $Z(f)$ is a line and holds at most two points of $X$. If $f$ is a product of two real linear factors, $Z(f)$ is a union of at most two lines and holds at most four points. Otherwise $f$ is irreducible over $\R$ and $Z(f)$ is empty, a point, a circle, or an irreducible conic that is not a circle. A circle holds at most three points of $X$. In the last case $Z(f)$ is a plane algebraic curve of degree two containing no line and no circle, and if $m=|X\cap Z(f)|\ge2$, these $m$ points determine at least $c_2m^{4/3}$ distinct distances, all in $\cD$. Hence $m\le4$ or $c_2m^{4/3}\le D\le n$.
+\end{proof}
+
+\begin{remark}\label{rem:conic-exp}
+Proposition~\ref{prop:energy} uses Lemma~\ref{lem:conic} only for $M_2(X)=o(n)$, so any degree-$2$ bound $D(S)\ge c_2|S|^{1+\delta}$ with $\delta>0$ in Theorem~\ref{thm:PdZ} suffices. In the Lean formalisation (Section~\ref{sec:lean}), a self-contained elementary bound with exponent $6/5$ is proved directly and yields $M_2(X)\le\max\{4,(n/c_2)^{5/6}\}=o(n)$.
+\end{remark}
+
+\begin{lemma}[energy lower bound]\label{lem:Elow}
+$E\ge n^2(n-1)^2/D$.
+\end{lemma}
+
+\begin{proof}
+$\sum_{r\in\cD}\sum_xa_x(r)=n(n-1)$; apply the Cauchy--Schwarz inequality over the $D$ values of $r$.
+\end{proof}
+
+\section{Sets close to a regular polygon have small energy}
+
+\begin{proposition}\label{prop:energy}
+Let $(X_j)$ be finite sets with $n_j=|X_j|\to\infty$, each satisfying {\rm(A2)} and {\rm(G)}. Suppose that, after similarities taking the centroid to $0$ and the diameter to $2$, there are bijections $\phi_j:X_j\to V_{n_j}$ with $\max_{x}|x-\phi_j(x)|\le h_j$, where $h_j\to0$, and that $M_2(X_j)=o(n_j)$. Then $E(X_j)=o(n_j^3)$.
+\end{proposition}
+
+We fix $j$, drop the index, and assume $j$ is large. As in the proof of Lemma~\ref{lem:poly}, $1-h\le|x|\le1+h$ for $x\in X$, and every closed arc of length $u$ contains the angles of at most $n(u+4h)+1$ points of $X$. The diameter of $X$ is $2$. Put
+\[
+\eta=h+\frac1n,\qquad \theta=\eta^{1/3}.
+\]
+Then $h\le\eta$, $h/\theta\le\eta^{2/3}$ and $\sqrt h\le\eta^{1/2}=o(\theta)$. We assume $\eta$ so small that $h\le1/4$, $\theta\le1/8$ and $6\pi\sqrt h\le\theta$. The letter $C$ denotes an absolute constant, which may change from line to line. For a source $s=(p_1,p_2)$ let $\Delta(s)\in[0,\pi]$ be the angle between the vectors $p_1$ and $p_2$, and write $[x,y]=x_1y_2-x_2y_1$.
+
+\subsection{Degenerate sources}
+
+\begin{lemma}\label{lem:bad}
+The pairs in $E$ whose source $s$ has $\Delta(s)<\theta$ or $\Delta(s)>\pi-\theta$ number at most $C(\theta+h+1/n)n^3$.
+\end{lemma}
+
+\begin{proof}
+For fixed $p_1$, such $p_2$ have angle in one of two closed arcs of length $2\theta$, centred at $\arg p_1$ and $\arg p_1+\pi$. So there are at most $2(n(2\theta+4h)+1)$ choices of $p_2$, and each source has at most $2n$ targets.
+\end{proof}
+
+A source $s$ with $\Delta(s)\in[\theta,\pi-\theta]$ is \emph{kept}.
+
+\subsection{Selection of one orientation}
+
+\begin{lemma}\label{lem:select}
+Let $s=(p_1,p_2)$ be kept and let $q_1\ne q_2\in X$ with $|q_1-q_2|=|p_1-p_2|$. Then $[q_1,q_2]\ne0$, and exactly one of the targets $(q_1,q_2)$, $(q_2,q_1)$ has $[\,\cdot\,,\cdot\,]$ of sign opposite to $[p_1,p_2]$. Call it \emph{selected}, and say it is $(q_1,q_2)$. Then:
+\begin{enumerate}
+\item[(a)] $|\Delta(s)-\Delta(s')|\le10\pi h/\theta$, where $s'=(q_1,q_2)$, and $\Delta(s')\in[\theta/2,\pi-\theta/2]$;
+\item[(b)] the labels $\beta_i=\arg p_i+\arg q_i\in\T$ satisfy $\dT(\beta_1,\beta_2)\le10\pi h/\theta$;
+\item[(c)] the unique direct isometry $f(x)=Ax+t$ with $f(p_1)=q_1$, $f(p_2)=q_2$ satisfies $|t|\ge\theta/8$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By the law of cosines and $|x|^2=1+O(h)$,
+\[
+|p_1-p_2|^2=|p_1|^2+|p_2|^2-2|p_1||p_2|\cos\Delta(s)=2-2\cos\Delta(s)+e,\qquad|e|\le8h+4h^2\le9h,
+\]
+and the same for $s'$. Hence $|\cos\Delta(s)-\cos\Delta(s')|\le9h$. For $0\le a\le b\le\pi$,
+\[
+\cos a-\cos b=2\sin\tfrac{a+b}2\,\sin\tfrac{b-a}2\ge2\sin^2\tfrac{b-a}2\ge\frac{2(b-a)^2}{\pi^2},
+\]
+because $\frac{b-a}2\le\frac{a+b}2\le\pi-\frac{b-a}2$. So $|\Delta(s)-\Delta(s')|\le\pi\sqrt{9h/2}\le\theta/2$, and $\Delta(s')\in[\theta/2,\pi-\theta/2]$. By the mean value theorem, $\cos\Delta(s)-\cos\Delta(s')=\sin\xi\,(\Delta(s')-\Delta(s))$ with $\xi\in[\theta/2,\pi-\theta/2]$, and $\sin\xi\ge\sin(\theta/2)\ge\theta/\pi$, so $|\Delta(s)-\Delta(s')|\le9\pi h/\theta$. This gives (a). In particular $[q_1,q_2]=|q_1||q_2|\sin(\arg q_2-\arg q_1)\neq0$, and since $[q_2,q_1]=-[q_1,q_2]$, exactly one orientation is selected.
+
+For (b), let $\epsilon_p,\epsilon_q\in\{\pm1\}$ be the signs of $[p_1,p_2]$ and $[q_1,q_2]$, so that $\arg p_2-\arg p_1\equiv\epsilon_p\Delta(s)$ and $\arg q_2-\arg q_1\equiv\epsilon_q\Delta(s')$. Selection means $\epsilon_q=-\epsilon_p$, so $\beta_2-\beta_1\equiv\epsilon_p(\Delta(s)-\Delta(s'))$, and (a) applies.
+
+For (c), $A$ preserves $[\,\cdot\,,\cdot\,]$, so
+\[
+[q_1,q_2]=[Ap_1+t,Ap_2+t]=[p_1,p_2]+[t,A(p_2-p_1)]=[p_1,p_2]+[t,q_2-q_1].
+\]
+As $[q_1,q_2]$ and $[p_1,p_2]$ have opposite signs, $|t|\,|q_2-q_1|\ge|[t,q_2-q_1]|\ge|[p_1,p_2]|\ge(1-h)^2\sin\theta$. With $|q_2-q_1|\le2$, $(1-h)^2\ge9/16$ and $\sin\theta\ge2\theta/\pi$, this gives $|t|\ge\theta/8$.
+\end{proof}
+
+For a kept source and an unordered equal-length pair $\{q_1,q_2\}$, exactly one of the two ordered targets is selected. Hence, with $Q$ the number of pairs (kept source, selected target),
+\begin{equation}\label{eq:Esplit}
+E\le C(\theta+h+1/n)n^3+2Q .
+\end{equation}
+Each pair counted by $Q$ determines a direct isometry $f$ with $|t|\ge\theta/8$. For a direct isometry $f$ let $m_f=|\{p\in X:f(p)\in X\}|$. Exactly $m_f(m_f-1)$ pairs in $E$ determine $f$. Write $Q=Q_{\ge3}+Q_{\rm tr}+Q_{\rm rot}$, where $Q_{\ge3}$ counts the pairs whose $f$ has $m_f\ge3$, $Q_{\rm tr}$ those whose $f$ is a translation with $m_f=2$, and $Q_{\rm rot}$ those whose $f$ is a rotation (a direct isometry other than a translation) with $m_f=2$.
+
+\subsection{Motions with at least three matches}
+
+\begin{lemma}\label{lem:rich}
+Let $\cF$ be the set of direct isometries $f(x)=Ax+t$ with $|t|\ge\theta/8$ and $m_f\ge3$. Then
+\[
+Q_{\ge3}\le\sum_{f\in\cF}m_f(m_f-1)\le C\big(\sqrt{h/\theta}+h+1/n\big)n^3,\qquad Q_{\rm tr}\le2n^2 .
+\]
+\end{lemma}
+
+\begin{proof}
+Fix $f\in\cF$ and put $z=-A^{-1}t=f^{-1}(0)$, so $|z|=|t|\ge\theta/8$. If $p\in X$ and $f(p)\in X$, then $|p|\in[1-h,1+h]$ and $|p-z|=|A(p-z)|=|f(p)|\in[1-h,1+h]$. Hence $|z|\le3$ and
+\[
+\big|2p\cdot z-|z|^2\big|=\big||p|^2-|p-z|^2\big|\le4h .
+\]
+If $\psi\in[0,\pi]$ is the angle between $p$ and $z$, then $\cos\psi=p\cdot z/(|p||z|)$, and
+\[
+\Big|\cos\psi-\frac{|z|}2\Big|\le\frac{2h}{|p||z|}+\frac{|z|}{2}\Big|\frac1{|p|}-1\Big|\le\frac{32h}{\theta}+3h\le\frac{35h}{\theta}=:\delta .
+\]
+The inequality used in Lemma~\ref{lem:select} gives $|\arccos x-\arccos y|\le\pi\sqrt{|x-y|/2}$ on $[-1,1]$. Therefore $\psi$ lies in an interval of length at most $\pi\sqrt\delta$, and $\arg p$ lies in one of two closed arcs $I_+,I_-$ of length $g=\pi\sqrt\delta$, placed symmetrically about $\arg z$.
+
+Assign each of the $m=m_f$ matched points to one of $I_\pm$ containing its angle, with $a$ and $m-a$ points. The ordered pairs of distinct matched points in a common arc number $a(a-1)+(m-a)(m-a-1)\ge m(m-1)/3$. For $m=3$ this is checked directly; for $m\ge4$ convexity gives at least $m(m-2)/2\ge m(m-1)/3$. Such a pair $(p_1,p_2)$ has angular gap at most $g$.
+
+The map $(f,(p_1,p_2))\mapsto\big((p_1,p_2),(f(p_1),f(p_2))\big)$ is injective, because a pair of equal-length directed segments determines $f$. Its image consists of pairs in $E$ whose source has angular gap at most $g$. There are at most $n(n(2g+4h)+1)$ such sources and each has at most $2n$ targets. Hence
+\[
+\sum_{f\in\cF}\frac{m_f(m_f-1)}3\le2n^2\big(n(2g+4h)+1\big),
+\]
+which is the first bound, since $g\le C\sqrt{h/\theta}$. Every pair counted by $Q_{\ge3}$ determines some $f\in\cF$ by Lemma~\ref{lem:select}(c). A translation $x\mapsto x+t$ with $m_f\ge1$ has $t=q-p$ for some $p,q\in X$, so there are at most $n^2$ of them, and each with $m_f=2$ accounts for two pairs.
+\end{proof}
+
+\subsection{Rotations as lines in \texorpdfstring{$\R^3$}{R\textasciicircum 3}}
+
+Identify $\R^2$ with $\mathbb C$, let $J$ be multiplication by $i$, and for $p,q\in X$ (including $p=q$) let
+\[
+\ell_{p,q}=\Big\{\Big(\frac{p+q}2+\frac u2J(q-p),\ u\Big):u\in\R\Big\}\subset\R^2\times\R=\R^3 .
+\]
+A rotation $\rho$ has a centre $c$ and an angle $\alpha\in(0,2\pi)$; put $\Phi(\rho)=(c,\cot(\alpha/2))\in\R^3$.
+
+\begin{lemma}\label{lem:lines}
+$\Phi$ is a bijection from the set of rotations onto $\R^3$, and $\rho(p)=q$ if and only if $\Phi(\rho)\in\ell_{p,q}$. The $n^2$ lines $\ell_{p,q}$ are distinct. A rotation with exactly two matches $p_1\mapsto q_1$, $p_2\mapsto q_2$ corresponds to a point lying on exactly two of these lines, namely $\ell_{p_1,q_1}$ and $\ell_{p_2,q_2}$.
+\end{lemma}
+
+\begin{proof}
+$u=\cot(\alpha/2)$ is a bijection from $(0,2\pi)$ onto $\R$. For fixed $\alpha$, the map $c\mapsto c+e^{i\alpha}(p-c)$ has $1-e^{i\alpha}\ne0$ as the coefficient of $c$, so there is a unique centre with $\rho(p)=q$. The point $c_0=\frac{p+q}2+\frac i2\cot\frac\alpha2(q-p)$ is that centre:
+\[
+q-c_0=\frac{q-p}2\Big(1-i\cot\frac\alpha2\Big)=\frac{q-p}2\cdot\frac{-ie^{i\alpha/2}}{\sin(\alpha/2)},
+\]
+\[
+p-c_0=-\frac{q-p}2\Big(1+i\cot\frac\alpha2\Big)=-\frac{q-p}2\cdot\frac{ie^{-i\alpha/2}}{\sin(\alpha/2)},
+\]
+so $q-c_0=e^{i\alpha}(p-c_0)$. The point of $\ell_{p,q}$ at $u=0$ is $(p+q)/2$ and its direction is $(J(q-p)/2,1)$; these recover $p$ and $q$. The lines through $\Phi(\rho)$ are the $\ell_{p,\rho(p)}$ with $p,\rho(p)\in X$.
+\end{proof}
+
+\begin{lemma}[planes]\label{lem:planes}
+Every plane $\Pi\subset\R^3$ contains at most $n$ of the lines $\ell_{p,q}$. If $\Pi$ contains one of them, there is an indirect isometry $H_\Pi$ of $\R^2$ such that $\ell_{p,q}\subset\Pi$ if and only if $q=H_\Pi(p)$, and distinct planes give distinct $H_\Pi$.
+\end{lemma}
+
+\begin{proof}
+A plane $u=\mathrm{const}$ contains no $\ell_{p,q}$. Any other plane is $\{(c,u):v\cdot c+bu=e\}$ with $|v|=1$. The line $\ell_{p,q}$ lies in it if and only if $v\cdot(p+q)=2e$ and $v\cdot J(q-p)=-2b$. In the coordinates $x=x_1v+x_2Jv$ we have $v\cdot J(q-p)=-(q_2-p_2)$, so the conditions read $q_1=2e-p_1$ and $q_2=p_2+2b$, that is, $q=H_\Pi(p)$ with $H_\Pi(x_1v+x_2Jv)=(2e-x_1)v+(x_2+2b)Jv$, a reflection followed by a translation along its axis. Each $p$ has at most one $q$, so $\Pi$ holds at most $n$ lines. The linear part of $H_\Pi$ determines $v$ up to sign, and $H_\Pi(0)=2ev+2bJv$ then determines $(e,b)$ up to the same sign, which determines $\Pi$.
+\end{proof}
+
+\begin{lemma}[few rich planes]\label{lem:richplanes}
+For all $\sigma\in(0,1]$ and $\epsilon>0$ there are $h_0(\sigma,\epsilon)>0$ and $N_1(\sigma,\epsilon)$ with the following property. Let $X\subset\R^2$ satisfy {\rm(G)}, let $n=|X|\ge N_1$, and let $\phi:X\to V_n$ be a bijection with $|x-\phi(x)|\le h$ for all $x\in X$, where $0\le h\le h_0$. Then fewer than $\epsilon n$ planes contain at least $\sigma n$ of the lines $\ell_{p,q}$.
+\end{lemma}
+
+Section~\ref{sec:mplite} proves Lemma~\ref{lem:richplanes}. Revisions r1--r4 deduced it, without the near-polygon hypothesis, from \cite[Theorem~1.6]{MP}.
+
+\begin{lemma}[reguli]\label{lem:regulus}
+Every regulus contains at most $4\max\{M_2(X),2\}$ of the lines $\ell_{p,q}$.
+\end{lemma}
+
+\begin{proof}
+A line contained in a doubly ruled quadric belongs to one of its two rulings. Fix a ruling $\mathcal R$. A real projective transformation of $\mathbb P^3$ maps the closure of the quadric to $\{x_0x_3=x_1x_2\}$ and $\mathcal R$ to the family of lines $L(a\!:\!b)$ joining $[a\!:\!0\!:\!b\!:\!0]$ and $[0\!:\!a\!:\!0\!:\!b]$, $(a\!:\!b)\in\mathbb P^1(\R)$ (exchange $x_1,x_2$ for the other ruling). The Pl\"ucker coordinates of $L(a\!:\!b)$ are the $2\times2$ minors $(a^2,0,ab,-ab,0,b^2)$, and the transformation acts on Pl\"ucker coordinates by an invertible linear map. Hence, in the original coordinates, the Pl\"ucker coordinates of the lines of $\mathcal R$ are six binary quadratic forms in $(a,b)$.
+
+The affine line $\{(A+uB,u):u\in\R\}$ with $A,B\in\R^2$ has direction $d=(B_1,B_2,1)$ and moment $m=(A,0)\times d=(A_2,-A_1,A_1B_2-A_2B_1)$. For $\ell_{p,q}$ we have $A=(p+q)/2$, $B=J(q-p)/2$, $p=A+JB$ and $q=A-JB$. In homogeneous coordinates, therefore,
+\[
+p=[-m_2-d_2:\ m_1+d_1:\ d_3],\qquad q=[-m_2+d_2:\ m_1-d_1:\ d_3].
+\]
+On $\mathcal R$ this gives $p(a,b)=[P_1:P_2:P_3]$ and $q(a,b)=[P_1':P_2':P_3]$ with binary quadratic forms $P_i,P_i'$; $P_3=d_3$ does not vanish at parameters of lines $\ell_{p,q}$.
+
+Let $\Lambda$ be the set of parameters whose line is some $\ell_{p,q}$ with $p,q\in X$, and suppose $|\Lambda|\ge2$. The maps $\lambda\mapsto p(\lambda)$ and $\lambda\mapsto q(\lambda)$ are not both constant on $\Lambda$, since $p$ and $q$ determine the line. Say $p(\cdot)$ is not constant on $\Lambda$; the other case is the same. Let $W$ be the span of $P_1,P_2,P_3$ in the three-dimensional space of binary quadratic forms. As $p(\cdot)$ is not constant, $\dim W\ge2$. If $\dim W=2$, a nontrivial relation $\alpha P_1+\beta P_2+\gamma P_3=0$ shows that all points $p(\lambda)$ lie on $Z(f)$ for $f=\alpha x+\beta y+\gamma\ne0$. If $\dim W=3$, write $a^2,ab,b^2$ as linear forms $L_1,L_2,L_3$ in $(P_1,P_2,P_3)$. Then $F=L_2^2-L_1L_3$ is a nonzero quadratic form that vanishes on $(P_1,P_2,P_3)(a,b)$, and all points $p(\lambda)$ lie on $Z(f)$ for $f(x,y)=F(x,y,1)\ne0$. In both cases the points $p(\lambda)$, $\lambda\in\Lambda$, are points of $X$ on $Z(f)$, so at most $M_2(X)$ points occur.
+
+For a point $P_0=p(\lambda_0)$, the linear forms vanishing at $P_0$ form a two-dimensional space. If all of them vanished identically on $(P_1,P_2,P_3)$, then $p(\cdot)$ would be constant. So one of them, $\ell$, gives a nonzero binary quadratic form $\ell(P_1,P_2,P_3)$, which vanishes at every $\lambda$ with $p(\lambda)=P_0$. Hence at most two parameters give $P_0$, and $|\Lambda|\le2M_2(X)$. Two rulings give the bound.
+\end{proof}
+
+\subsection{Two-match rotations}
+
+\begin{lemma}\label{lem:rot}
+Fix $\sigma\in(0,1]$ and $\epsilon>0$, and let $n\ge N_1(\sigma,\epsilon)$, $h\le h_0(\sigma,\epsilon)$ and $4\max\{M_2(X),2\}<\sigma n$. Then
+\[
+Q_{\rm rot}\le4\epsilon n^3+C_1'\Big(\sqrt{h/\theta+h+1/n}+\sigma\Big)n^3
+\]
+with an absolute constant $C_1'$.
+\end{lemma}
+
+\begin{proof}
+Call a line $\ell_{p,q}$ \emph{deleted} if it lies in a plane that contains at least $\sigma n$ of the lines, and \emph{surviving} otherwise. By Lemmas~\ref{lem:planes} and \ref{lem:richplanes}, at most $\epsilon n\cdot n$ lines are deleted. A deleted line $\ell_{p,q}$ meets at most $2(n-1)$ other lines $\ell_{p',q'}$: a common point is a rotation $\rho$ with $\rho(p)=q$ and $\rho(p')=q'$; here $p'\ne p$ (else $q'=q$), and $|q'-q|=|p'-p|>0$ leaves at most two choices of $q'$ by (A2). A rotation with exactly two matches accounts for exactly two pairs in $E$. So the pairs counted by $Q_{\rm rot}$ whose rotation lies on a deleted line number at most $2\cdot\epsilon n^2\cdot2n=4\epsilon n^3$.
+
+Give the line $\ell_{p,q}$ the label $\beta(\ell_{p,q})=\arg p+\arg q\in\T$. Let $K=10\pi$, $\tau=Kh/\theta+1/n$, $\nu=\lfloor2\pi/\tau\rfloor$, which is at least $3$ because $\tau\le10\pi\eta^{2/3}+\eta<2$, and divide $\T$ into $\nu$ consecutive closed arcs $I_1,\dots,I_\nu$ of length $w=2\pi/\nu\in[\tau,2\tau]$. Let $I_i^*=I_{i-1}\cup I_i\cup I_{i+1}$ (indices mod $\nu$), and let $\cL_i$ be the set of surviving lines with label in $I_i^*$, $m_i=|\cL_i|$. Each label lies in at most four of the $I_i^*$, so $\sum_im_i\le4n^2$. For fixed $p$, a line $\ell_{p,q}\in\cL_i$ has $\arg q$ in an arc of length $3w$, so $m_i\le n(n(3w+4h)+1)\le Cn^2(h/\theta+h+1/n)$.
+
+Let $\rho$ be a rotation counted by $Q_{\rm rot}$ whose two lines $\ell_{p_1,q_1},\ell_{p_2,q_2}$ both survive. By Lemma~\ref{lem:select}(b) their labels are within $10\pi h/\theta\le w$, so if $\beta(\ell_{p_1,q_1})\in I_i$ then both labels lie in $I_i^*$, and $\Phi(\rho)$ lies on two lines of $\cL_i$. In $\cL_i$, a plane contains fewer than $\sigma n$ lines, and a regulus contains at most $4\max\{M_2,2\}<\sigma n$ lines by Lemma~\ref{lem:regulus}. Theorem~\ref{thm:CPS} with $s=\sigma n$ bounds the number of such points by $C_1(m_i^{3/2}+\sigma nm_i)$. Summing over $i$ and using two pairs per rotation,
+\begin{multline*}
+2\sum_iC_1\big(m_i^{3/2}+\sigma nm_i\big)\le2C_1\Big(\max_im_i^{1/2}+\sigma n\Big)\sum_im_i\\
+\le C_1'\Big(\sqrt{h/\theta+h+1/n}+\sigma\Big)n^3 .\qedhere
+\end{multline*}
+\end{proof}
+
+\subsection{Proof of Proposition~\ref{prop:energy}}
+
+Fix $\sigma\in(0,1]$ and $\epsilon>0$. For large $j$, $n\ge N_1(\sigma,\epsilon)$, $h\le h_0(\sigma,\epsilon)$ and $4\max\{M_2,2\}<\sigma n$, because $h\to0$ and $M_2=o(n)$. By \eqref{eq:Esplit} and Lemmas~\ref{lem:rich} and \ref{lem:rot},
+\[
+\frac{E}{n^3}\le C\Big(\theta+\eta+\sqrt{\frac h\theta}+\sqrt{\frac h\theta+\eta}\Big)+8\epsilon+2C_1'\sigma
+\le C\eta^{1/3}+8\epsilon+2C_1'\sigma,
+\]
+using $h/\theta\le\eta^{2/3}$, $\eta\le\eta^{2/3}\le\eta^{1/3}$ and $Q_{\rm tr}\le2n^2\le2\eta n^3$. As $j\to\infty$, $\eta\to0$. Hence $\limsup_jE/n^3\le8\epsilon+2C_1'\sigma$ for all $\sigma,\epsilon>0$, and $E=o(n^3)$. \qed
+
+\section{The MP-lite route: proof of Lemma~\ref{lem:richplanes}}\label{sec:mplite}
+
+This section proves Lemma~\ref{lem:richplanes}. Subsection~\ref{ss:rudnev} derives Rudnev's point--plane bound over $\C$ from Theorem~\ref{thm:bip}, and Subsection~\ref{ss:prrw} deduces the energy bound of \cite{PRRW} for direct isometries. Subsections~\ref{ss:rich} and \ref{ss:near} count rich isometries and rich translations, and Subsection~\ref{ss:assembly} completes the proof. The argument follows the energy route of Mansfield and Passant \cite{MP} through the bound of \cite{PRRW}. Under (G) and near a regular polygon its other steps become elementary counts, and we call it the \emph{MP-lite} route.
+
+\subsection{Rudnev's point--plane bound over \texorpdfstring{$\C$}{C}}\label{ss:rudnev}
+
+For a finite set $P\subset\C^3$ and a finite set $Q$ of planes in $\C^3$ let $I(P,Q)=|\{(p,q)\in P\times Q:p\in q\}|$. Points of $\C^3$ are written $x=(x_0,x_1,x_2)$.
+
+\begin{proposition}[Rudnev {\cite[Theorem~3]{Ru}}, in the form of de Zeeuw {\cite[Theorem~1.1]{dZ}}]\label{prop:rudnev}
+Let $C_R=6C_2$. Let $P\subset\C^3$ be a finite set of points and $Q$ a finite set of planes in $\C^3$ with $|P|\le|Q|$, and let $k\ge0$ be an integer such that every line of $\C^3$ contains at most $k$ points of $P$. Then
+\[
+I(P,Q)\le C_R\big(|P|^{1/2}|Q|+k|Q|\big).
+\]
+\end{proposition}
+
+\cite[Theorem~3]{Ru} bounds incidences between $m$ points and $n\le m$ planes with at most $k$ collinear planes; Proposition~\ref{prop:rudnev} is its dual form, stated in \cite[Theorem~1.1]{dZ}. We prove it from Theorem~\ref{thm:bip} by the reduction of \cite{dZ}. The step on quadrics is done by a comparison of coefficients (Lemma~\ref{lem:quadric}) in place of the rulings argument of \cite[Theorem~4.1]{dZ}.
+
+\begin{lemma}\label{lem:twoplanes}
+If every line contains at most $k$ points of $P$, then two distinct planes have at most $k$ common points of $P$.
+\end{lemma}
+
+\begin{proof}
+Two distinct planes of $\C^3$ meet in a line or not at all.
+\end{proof}
+
+\begin{lemma}[generic coordinates]\label{lem:generic}
+Let $P\subset\C^3$ be a finite set of points and $Q$ a finite set of planes. There is an affine bijection $T$ of $\C^3$ with the following property. Write $T(p)=(X_p,Y_p,Z_p)$ for $p\in P$, and for $q\in Q$ fix an equation $a_{q,0}x_0+a_{q,1}x_1+a_{q,2}x_2=c_q$ of the plane $T(q)$. Then:
+\begin{enumerate}
+\item[(i)] $X_p\ne0$ for $p\in P$, and the values $X_p$, $p\in P$, are pairwise distinct;
+\item[(ii)] the values $Y_p/X_p$, $p\in P$, are pairwise distinct;
+\item[(iii)] $a_{q,2}\ne0$ for $q\in Q$, and the values $c_q/a_{q,2}$, $q\in Q$, are pairwise distinct.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For $s,r\in\C$ let $T_{s,r}(x)=(x_0+sx_1+s^2x_2+r,\ x_1+2sx_2+r^2,\ x_2)$. Its linear part is unipotent, so $T_{s,r}$ is an affine bijection. Fix an equation $n\cdot x=c$ with $n\ne0$ for each $q\in Q$. Solving for $x$ shows that $T_{s,r}(q)$ is the plane $N_0x_0+N_1x_1+N_2x_2=c+n_0r+N_1r^2$, where
+\[
+N_0=n_0,\qquad N_1=n_1-sn_0,\qquad N_2=n_2-2sn_1+s^2n_0 .
+\]
+First choose $s$. For $p\ne p'$ in $P$, the difference of first coordinates $(p_0-p_0')+(p_1-p_1')s+(p_2-p_2')s^2$ is a nonzero polynomial in $s$, and for $q\in Q$, $N_2=n_2-2n_1s+n_0s^2$ is a nonzero polynomial in $s$. Take $s$ outside their finitely many roots, and put $A_p=p_0+sp_1+s^2p_2$ and $B_p=p_1+2sp_2$, so that $X_p=A_p+r$, $Y_p=B_p+r^2$, and the $A_p$ are pairwise distinct. Then choose $r$ outside the roots of the polynomials in $r$
+\[
+A_p+r,\qquad Y_pX_{p'}-Y_{p'}X_p=(B_pA_{p'}-B_{p'}A_p)+(B_p-B_{p'})r+(A_{p'}-A_p)r^2
+\]
+for $p\ne p'$ in $P$, and, for $q\ne q'$ in $Q$ with data $n,c,N$ and $n',c',N'$,
+\[
+(c+n_0r+N_1r^2)N_2'-(c'+n_0'r+N_1'r^2)N_2=(cN_2'-c'N_2)+(n_0N_2'-n_0'N_2)r+(N_1N_2'-N_1'N_2)r^2 .
+\]
+The first two are nonzero: the first has leading coefficient $1$, the second has leading coefficient $A_{p'}-A_p\ne0$. If the third were zero, then $n_0N_2'=n_0'N_2$ and $N_1N_2'=N_1'N_2$, hence $n_1N_2'=n_1'N_2$ (as $n_1=N_1+sn_0$) and $n_2N_2'=n_2'N_2$ (as $n_2=N_2+2sn_1-s^2n_0$). With $cN_2'=c'N_2$ and $N_2,N_2'\ne0$ the equations of $q$ and $q'$ would be proportional, so $q=q'$. Hence $T=T_{s,r}$ has properties (i)--(iii).
+\end{proof}
+
+For $y,u,w\in\C$ and $x,u',w'\in\C$ put
+\[
+\varphi_{y,u,w}=\{(t,\,y,\,ut+w):t\in\C\},\qquad \psi_{x,u',w'}=\{(x,\,t,\,u't+w'):t\in\C\}.
+\]
+
+\begin{lemma}[points and planes to lines; cf.\ {\cite[Lemma~2.1]{dZ}}]\label{lem:map}
+The sets $\varphi_{y,u,w}$ and $\psi_{x,u',w'}$ are distinct lines, and they have a common point if and only if $ux+w=u'y+w'$. If $X\ne0$ and $a_2\ne0$, then $\varphi_{Y/X,\,-1/X,\,Z/X}$ and $\psi_{c/a_2,\,-a_1/a_2,\,-a_0/a_2}$ have a common point if and only if $a_0X+a_1Y+a_2Z=c$.
+\end{lemma}
+
+\begin{proof}
+The second coordinate is constant on $\varphi_{y,u,w}$ and not on $\psi_{x,u',w'}$, so the lines are distinct. A common point has first coordinate $x$ and second coordinate $y$, so it is $(x,y,ux+w)=(x,y,u'y+w')$. For the last claim,
+\[
+-\frac1X\cdot\frac c{a_2}+\frac ZX-\Big(-\frac{a_1}{a_2}\cdot\frac YX-\frac{a_0}{a_2}\Big)=\frac{a_0X+a_1Y+a_2Z-c}{Xa_2}.\qedhere
+\]
+\end{proof}
+
+\begin{lemma}[lines on a quadric]\label{lem:quadric}
+Let $f\in\C[x_0,x_1,x_2]$ be nonzero of degree at most two. Let $S$ be a finite index set and let $\varphi_i=\varphi_{y_i,u_i,w_i}\subset Z(f)$ for $i\in S$, where the $u_i$ are pairwise distinct and the $y_i$ are pairwise distinct. Then there is $B\subset S$ with $|B|\le2$ such that for every $i\in S\setminus B$ the line $\varphi_i$ has a common point with every line $\psi_{x,u',w'}$ contained in $Z(f)$.
+\end{lemma}
+
+\begin{proof}
+If $|S|\le2$, take $B=S$. Otherwise write
+\[
+f=c_0+c_1x_0+c_2x_1+c_3x_2+c_4x_0^2+c_5x_1^2+c_6x_2^2+c_7x_0x_1+c_8x_0x_2+c_9x_1x_2 .
+\]
+For $i\in S$, $f(t,y_i,u_it+w_i)$ is a polynomial in $t$ of degree at most two that vanishes identically. Its $t^2$-coefficient $c_4+c_8u_i+c_6u_i^2$ vanishes for three distinct $u_i$, so $c_4=c_6=c_8=0$. Then the $t$-coefficient and the constant term give
+\[
+c_1+c_7y_i+u_i(c_3+c_9y_i)=0,\qquad c_0+c_2y_i+c_5y_i^2+w_i(c_3+c_9y_i)=0\qquad(i\in S).
+\]
+Let $B=\{i\in S:c_3+c_9y_i=0\}$. If $|B|\ge3$, the polynomials $c_3+c_9y$, $c_1+c_7y$ and $c_0+c_2y+c_5y^2$ vanish at three distinct values $y_i$, so all coefficients of $f$ vanish, a contradiction. Let $i\in S\setminus B$ and $\psi_{x,u',w'}\subset Z(f)$. The points $(x,y_i,u_ix+w_i)\in\varphi_i$ and $(x,y_i,u'y_i+w')\in\psi_{x,u',w'}$ lie in $Z(f)$ and differ only in the last coordinate. Since $c_6=c_8=0$, $f(x_0,x_1,x_2)=(c_3+c_9x_1)x_2+g(x_0,x_1)$ for a polynomial $g$, so $(c_3+c_9y_i)\big((u_ix+w_i)-(u'y_i+w')\big)=0$. Hence $u_ix+w_i=u'y_i+w'$, and Lemma~\ref{lem:map} gives the common point.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:rudnev}]
+If $P=\emptyset$ there is nothing to prove. Otherwise $k\ge1$, since a line through a point of $P$ contains a point of $P$. Apply Lemma~\ref{lem:generic}. As $T$ is an affine bijection, $p\in q$ if and only if $T(p)\in T(q)$, that is $a_{q,0}X_p+a_{q,1}Y_p+a_{q,2}Z_p=c_q$. For $p\in P$ and $q\in Q$ let
+\[
+\varphi(p)=\varphi_{Y_p/X_p,\,-1/X_p,\,Z_p/X_p},\qquad \psi(q)=\psi_{c_q/a_{q,2},\,-a_{q,1}/a_{q,2},\,-a_{q,0}/a_{q,2}} .
+\]
+By Lemma~\ref{lem:generic}(ii) the lines $\varphi(p)$ have pairwise distinct constant second coordinates, so they are pairwise disjoint and $\varphi$ is injective. By Lemma~\ref{lem:generic}(iii) the same holds for the first coordinates of the lines $\psi(q)$. Put $L=\varphi(P)$ and $M=\psi(Q)$. By Lemma~\ref{lem:map}, $\varphi(p)$ and $\psi(q)$ have a common point if and only if $p\in q$, so $(p,q)\mapsto(\varphi(p),\psi(q))$ maps the incidences of $P$ and $Q$ injectively to the pairs $(\ell,m)\in L\times M$ that meet.
+
+We check the hypothesis of Theorem~\ref{thm:bip} with $s=k+3$ and $t=2$. Suppose that a nonzero $f$ of degree at most two vanishes on $\varphi(p)$ for all $p$ in a set $S\subset P$ with $|S|\ge k+3$, and on $\psi(q_1)$ and $\psi(q_2)$ with $q_1\ne q_2$. The values $-1/X_p$ are pairwise distinct by Lemma~\ref{lem:generic}(i), and the values $Y_p/X_p$ by Lemma~\ref{lem:generic}(ii). Lemma~\ref{lem:quadric} gives $B\subset S$ with $|B|\le2$ such that, for $p\in S\setminus B$, $\varphi(p)$ has a common point with $\psi(q_1)$ and with $\psi(q_2)$. Hence $p\in q_1\cap q_2$. So the distinct planes $q_1,q_2$ have at least $k+1$ common points of $P$, which contradicts Lemma~\ref{lem:twoplanes}.
+
+With $a=|P|\le b=|Q|$ and $k\ge1$, Theorem~\ref{thm:bip} gives
+\[
+I(P,Q)\le C_2\big(a^{1/2}b+ab^{1/2}+2a+(k+3)b\big)\le C_2\big(2a^{1/2}b+(k+5)b\big)\le6C_2\big(a^{1/2}b+kb\big).\qedhere
+\]
+\end{proof}
+
+\begin{remark}\label{rem:bip-lean}
+In Lean, Proposition~\ref{prop:rudnev} is \path{CPS.rudnevBound_of_bipartite}, proved over every field of characteristic zero with $C_R=200006$, and \texttt{hypRudnevC} is its case $\C$. Lemmas~\ref{lem:generic} and \ref{lem:quadric} are \path{CPS.exists_generic} and \path{CPS.quadric_good}; the Lean form of Lemma~\ref{lem:generic} states the new coordinates, conditions (i)--(iii) and the preservation of incidences, without naming the map $T$. Theorem~\ref{thm:bip} is \path{CPS.bipartite_bound}, proved over every field of characteristic zero from the few-rich-lines lemma \path{CPS.few_rich_linesK}, which holds over $\R$ and $\C$. That proof follows the Guth--Katz induction \cite[Section~3]{GK}: interpolation through a random sample of lines, factorisation of the interpolating polynomial, B\'ezout's theorem for lines, and the bound that an irreducible surface of degree $d\ne1$ that is not a regulus contains at most $150d^2$ lines with more than $32d$ points on other lines of the family. The last bound is proved through flat and doubly ruled points, with a local analysis of doubly ruled surfaces in the style of Guth and Zahl \cite{GZ} in place of the flecnode polynomial. The same core proves Theorem~\ref{thm:CPS} over $\R$.
+\end{remark}
+
+\subsection{The energy bound for direct isometries}\label{ss:prrw}
+
+Identify $\R^2$ with $\C$. A direct isometry is $g(z)=g_1z+g_2$ with $g_1,g_2\in\C$ and $|g_1|=1$; we call $g_1$ its rotation part. The direct isometries form a group $G$ under composition, with $(gh)_1=g_1h_1$, $(gh)_2=g_1h_2+g_2$ and $g^{-1}=(g_1^{-1},-g_1^{-1}g_2)$. For a finite set $S\subset G$ let
+\[
+\mathcal E(S)=\big|\{(g,h,u,v)\in S^4:g^{-1}h=u^{-1}v\}\big|,
+\]
+for $a\in\C$ let $S_a=\{g\in S:g_1=a\}$ be a rotation class of $S$, and for $z,w\in\C$ let $T_{z,w}=\{g\in G:g(z)=w\}$.
+
+\begin{proposition}[Petridis--Roche-Newton--Rudnev--Warren {\cite[Theorem~2.1, Corollary~2.2]{PRRW}}]\label{prop:prrw}
+Let $S\subset G$ be finite, and let $V,H$ be integers such that $|S_a|\le V$ for every $a\in\C$ and $|S\cap T_{z,w}|\le H$ for all $z,w\in\C$. Then
+\[
+\mathcal E(S)\le C_R\big(V^{1/2}|S|^{5/2}+(V+H)|S|^2\big).
+\]
+\end{proposition}
+
+In \cite{PRRW} this is proved in the affine group of a field, with Rudnev's bound \cite[Theorem~3.3]{PRRW} as input; $G$ is a subgroup of the affine group of $\C$. We give the proof in our notation, following \cite[Section~3]{PRRW}.
+
+\begin{proof}
+(a) If $g^{-1}h=u^{-1}v$, the rotation parts give $g_1^{-1}h_1=u_1^{-1}v_1$, that is $g_1v_1=u_1h_1$, and the translation parts give $g_1^{-1}(h_2-g_2)=u_1^{-1}(v_2-u_2)$, that is
+\[
+u_2g_1-u_1g_2-g_1v_2+u_1h_2=0 .
+\]
+(b) For $C\in\C$ let $\mathcal C_C=\{(g,v)\in S^2:g_1v_1=C\}$. Define the point $\pi(g,v)=(g_1,g_2,g_1v_2)\in\C^3$ and the plane $\Pi(u,h)=\{x\in\C^3:u_2x_0-u_1x_1-x_2+u_1h_2=0\}$. By (a), a quadruple counted by $\mathcal E(S)$ gives, with $C=g_1v_1=u_1h_1$, pairs $(g,v),(u,h)\in\mathcal C_C$ with $\pi(g,v)\in\Pi(u,h)$, and the quadruple is determined by $C$ and the two pairs. On $\mathcal C_C$ the map $\pi$ is injective, since $\pi(g,v)$ determines $g$, $v_2$ and $v_1=C/g_1$. The map $\Pi$ is injective, since the equation of $\Pi(u,h)$ is normalised by the coefficient $-1$ of $x_2$ and so determines $u$, $h_2$ and $h_1=C/u_1$. With $P_C=\pi(\mathcal C_C)$, $Q_C=\Pi(\mathcal C_C)$ and $N_C=|\mathcal C_C|=|P_C|=|Q_C|$, we get $\mathcal E(S)\le\sum_CI(P_C,Q_C)$.
+
+(c) Every line $\ell$ of $\C^3$ contains at most $V+H$ points of $P_C$. If $x_0$ is constant on $\ell$, equal to $a$, every point of $P_C$ on $\ell$ has $g\in S_a$. When $x_1$ is also constant on $\ell$, all these points have the same $g$, and then $v_1=C/a$, so $v$ lies in one rotation class and there are at most $V$ points. Otherwise $x_1$ determines the point on $\ell$, so distinct points have distinct $g\in S_a$, again at most $V$. If $x_0$ is not constant on $\ell$, then $\ell=\{(t,\alpha+\beta t,\gamma+\delta t)\}$ and $x_0$ determines the point. A point $\pi(g,v)\in\ell$ has $g_2=\alpha+\beta g_1$, that is $g(-\beta)=\alpha$, so $g\in S\cap T_{-\beta,\alpha}$. Distinct points have distinct $g$, so there are at most $H$ points.
+
+(d) Proposition~\ref{prop:rudnev} with $k=V+H$ gives $I(P_C,Q_C)\le C_R\big(N_C^{3/2}+(V+H)N_C\big)$. For $g\in S$, a pair $(g,v)\in\mathcal C_C$ has $v_1=C/g_1$, so $N_C\le V|S|$; also $\sum_CN_C=|S|^2$. Hence $\sum_CN_C^{3/2}\le(V|S|)^{1/2}|S|^2$, and the bound follows.
+\end{proof}
+
+\subsection{Rich isometries of sets with few concyclic points}\label{ss:rich}
+
+In this subsection $Y\subset\C$ is finite, $N=|Y|\ge1$, and every circle of positive radius contains at most $6$ points of $Y$. For $g\in G$ let $M_g=\{p\in Y:g(p)\in Y\}$ and $m_g=|M_g|$; for $\lambda>0$, $g$ is \emph{$\lambda$-rich} if $m_g\ge\lambda N$. Two facts are used throughout. A direct isometry is determined by its values at two distinct points. Given distinct $p,p'\in\C$ and $q\in\C$, at most $6$ direct isometries $g$ with $g(p)=q$ have $g(p')\in Y$, because $g(p')$ lies on the circle of radius $|p'-p|>0$ about $q$.
+
+\begin{lemma}[rich isometries]\label{lem:L2}
+If $\lambda N\ge2$, at most $12N/\lambda^2$ direct isometries are $\lambda$-rich.
+\end{lemma}
+
+\begin{proof}
+Let $T$ be a finite set of $\lambda$-rich isometries and $D=\{(g,p,p'):g\in T,\ p\ne p'\in M_g\}$. Then $|D|\ge|T|\lambda N(\lambda N-1)\ge|T|(\lambda N)^2/2$. The map $(g,p,p')\mapsto(g(p),p,p')\in Y^3$ has fibres of size at most $6$, so $|D|\le6N^3$. Hence $|T|\le12N/\lambda^2$.
+\end{proof}
+
+\begin{lemma}[point cosets]\label{lem:L3}
+Let $\kappa N\ge2$ and let $S$ be a set of $\kappa$-rich direct isometries. For all $z,w\in\C$, $|S\cap T_{z,w}|\le12/\kappa$.
+\end{lemma}
+
+\begin{proof}
+Let $A=S\cap T_{z,w}$ and $D=\{(g,p):g\in A,\ p\in M_g\setminus\{z\}\}$. Then $|D|\ge|A|(\kappa N-1)\ge|A|\kappa N/2$. For fixed $p\ne z$, an isometry $g\in A$ maps $z$ to $w$ and $p$ to a point of $Y$, so at most $6$ elements of $A$ occur with $p$, and $|D|\le6N$.
+\end{proof}
+
+\begin{lemma}[energy of rich families]\label{lem:L4}
+Let $\kappa>0$ and let $S$ be a finite set of $\kappa$-rich direct isometries.
+\begin{enumerate}
+\item[(a)] At least $\kappa^2|S|^2/2$ pairs $(g,h)\in S^2$ have $hg^{-1}$ $(\kappa^2/2)$-rich.
+\item[(b)] If $\kappa^2N\ge4$, then $\kappa^8|S|^4\le192\,N\,\mathcal E(S)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Let $r(p)=|\{g\in S:p\in M_g\}|$ for $p\in Y$ and $c(g,h)=|M_g\cap M_h|$. Then $\sum_pr(p)=\sum_gm_g\ge\kappa N|S|$, and the Cauchy--Schwarz inequality gives
+\[
+\kappa^2N^2|S|^2\le N\sum_pr(p)^2=N\sum_{(g,h)\in S^2}c(g,h).
+\]
+For $p\in M_g\cap M_h$ the point $g(p)\in Y$ satisfies $hg^{-1}(g(p))=h(p)\in Y$, so $c(g,h)\le m_{hg^{-1}}$; also $c(g,h)\le N$. Let $\mathcal P$ be the set of pairs with $c(g,h)\ge\kappa^2N/2$. Then $\kappa^2N|S|^2\le|\mathcal P|N+|S|^2\kappa^2N/2$, so $|\mathcal P|\ge\kappa^2|S|^2/2$, and $hg^{-1}$ is $(\kappa^2/2)$-rich for $(g,h)\in\mathcal P$.
+
+(b) The quotients $hg^{-1}$, $(g,h)\in\mathcal P$, are $(\kappa^2/2)$-rich and $(\kappa^2/2)N\ge2$, so by Lemma~\ref{lem:L2} they take at most $48N/\kappa^4$ values. By the Cauchy--Schwarz inequality, $|\mathcal P|^2\le(48N/\kappa^4)\,K$, where $K$ counts the pairs $((g,h),(u,v))\in\mathcal P^2$ with $hg^{-1}=vu^{-1}$. That equation gives $v^{-1}h=u^{-1}g$, hence $h^{-1}v=g^{-1}u$, so $(h,v,g,u)$ is counted by $\mathcal E(S)$, and $K\le\mathcal E(S)$. Thus $\kappa^4|S|^4/4\le48N\mathcal E(S)/\kappa^4$.
+\end{proof}
+
+For $v\in\C$ let $\tau_v(z)=z+v$.
+
+\begin{lemma}[one rotation class]\label{lem:L8}
+Let $\kappa>0$ and let $F$ be a finite set of $\kappa$-rich direct isometries with a common rotation part. There are at least $\kappa^2|F|/2-1$ vectors $v\ne0$ with $\tau_v$ $(\kappa^2/2)$-rich.
+\end{lemma}
+
+\begin{proof}
+We may assume $F\ne\emptyset$. By Lemma~\ref{lem:L4}(a) some $g\in F$ has at least $\kappa^2|F|/2$ elements $h\in F$ with $hg^{-1}$ $(\kappa^2/2)$-rich. As $g_1=h_1$, $hg^{-1}=\tau_{h_2-g_2}$, and distinct $h$ give distinct vectors $h_2-g_2$. Remove $h=g$.
+\end{proof}
+
+\subsection{Near-polygon sets have few rich translations}\label{ss:near}
+
+In this subsection $X\subset\R^2$ has $n\ge1$ points, $\phi:X\to V_n$ is a bijection with $|x-\phi(x)|\le h$ for $x\in X$, and $0\le h\le1/5$. Let $R(x,y)=(x,-y)$, $Y=X\cup RX$ and $N=|Y|$, so $n\le N\le2n$. The notation $M_g$, $m_g$ and $\lambda$-rich of Subsection~\ref{ss:rich} refers to this $Y$. As $R$ preserves norms and $\arg Rx=-\arg x$, the proof of Lemma~\ref{lem:poly} gives, for $y\in Y$ and every closed arc $I\subset\T$ of length $u$,
+\begin{equation}\label{eq:Yarc}
+1-h\le|y|\le1+h,\qquad |\{y\in Y:\arg y\in I\}|\le2\big(n(u+4h)+1\big).
+\end{equation}
+If $|y|,|y'|\ge4/5$, then $\dT(\arg y,\arg y')\le2|y-y'|$: with $\vartheta\in[0,\pi]$ the angle between $y$ and $y'$, $|y-y'|^2\ge2|y||y'|(1-\cos\vartheta)\ge\frac{64}{25}\sin^2\frac\vartheta2\ge\frac{64}{25}\frac{\vartheta^2}{\pi^2}$.
+
+\begin{lemma}[arc confinement]\label{lem:arcs}
+Let $v\ne0$ and $\delta=3h/|v|+3h$. There are $\alpha_1,\alpha_2\in\T$ such that every $p\in M_{\tau_v}$ satisfies $\dT(\arg p,\alpha_i)\le\pi\sqrt{\delta/2}$ for some $i$. Hence $m_{\tau_v}\le4\big(n(2\pi\sqrt{\delta/2}+4h)+1\big)$.
+\end{lemma}
+
+\begin{proof}
+Let $z=-v$ and $p\in M_{\tau_v}$, and put $a=|p|$, $b=|p+v|=|p-z|$ and $s=|z|$, so $a,b\in[1-h,1+h]$ and $s\le a+b\le2(1+h)$. Let $\psi\in[0,\pi]$ be the angle between $p$ and $z$. The law of cosines gives
+\[
+\cos\psi-\frac s2=\frac{a^2-b^2}{2as}+\frac s2\Big(\frac1a-1\Big),\qquad\Big|\cos\psi-\frac s2\Big|\le\frac{4h(1+h)}{2(1-h)s}+\frac{(1+h)h}{1-h}\le\frac{3h}s+3h=\delta .
+\]
+Let $c_0=\min\{1,s/2\}$. As $\cos\psi\le1$, also $|\cos\psi-c_0|\le\delta$. The inequality $|\arccos x-\arccos y|\le\pi\sqrt{|x-y|/2}$ from the proof of Lemma~\ref{lem:rich} gives $|\psi-\arccos c_0|\le\pi\sqrt{\delta/2}$. Since $\arg p=\arg z\pm\psi$, take $\alpha_{1,2}=\arg z\pm\arccos c_0$. The bound on $m_{\tau_v}$ follows from \eqref{eq:Yarc} for two arcs of length $2\pi\sqrt{\delta/2}$.
+\end{proof}
+
+\begin{lemma}[few rich translations]\label{lem:L9}
+Let $\lambda>0$ with $64h+8/n\le\lambda$ and $3072\pi^2h\le\lambda^2$, and put $\rho=3072\pi^2h/\lambda^2$. Let $\mathcal T\subset\C\setminus\{0\}$ be a set of vectors $v$ with $\tau_v$ $\lambda$-rich. Then
+\[
+|\mathcal T|\le\frac{2\big(n(4\rho+12h)+1\big)}{\lambda}.
+\]
+\end{lemma}
+
+\begin{proof}
+Let $v\in\mathcal T$ and suppose $|v|>\rho$. Then $3h/|v|\le\lambda^2/(1024\pi^2)$ and $3h\le\lambda^2/(1024\pi^2)$, so $\pi\sqrt{\delta/2}\le\lambda/32$. Lemma~\ref{lem:arcs} gives $m_{\tau_v}\le n\lambda/4+16nh+4$. From $64h+8/n\le\lambda$ we get $16nh+2\le n\lambda/4$ and $2\le n\lambda/4$, so $m_{\tau_v}\le3n\lambda/4<\lambda N$, a contradiction. Hence $|v|\le\rho$ for $v\in\mathcal T$.
+
+Let $D=\{(v,p):v\in\mathcal T,\ p\in M_{\tau_v}\}$, so $|D|\ge|\mathcal T|\lambda N$. For fixed $p\in Y$, the vectors $v$ with $(v,p)\in D$ give distinct points $p+v\in Y$ with $|(p+v)-p|\le\rho$. These points and $p$ have norm at least $4/5$, so their angles lie in the closed arc of length $4\rho$ centred at $\arg p$, and by \eqref{eq:Yarc} there are at most $2(n(4\rho+4h)+1)$ of them. Hence $|\mathcal T|\lambda N\le2N(n(4\rho+4h)+1)$, which gives the bound, since $4h\le12h$.
+\end{proof}
+
+\subsection{Proof of Lemma~\ref{lem:richplanes}}\label{ss:assembly}
+
+Let $\sigma\in(0,1]$ and $\epsilon>0$. Put $\kappa=\sigma/2$, $\epsilon'=\min\{\epsilon,1\}$, $c_0=\kappa^8\epsilon'/384$, $\mu=\min\{1,c_0/(4C_R)\}$, $c'=\mu^2$,
+\[
+h_0=\min\Big\{\frac15,\ \frac{\kappa^8c'\epsilon'}{8\cdot10^5\pi^2}\Big\},
+\]
+and let $N_1$ be an integer larger than $32/\kappa^2$, $24C_R/(\kappa c_0\epsilon')$ and $(4\kappa^2+16)/(\kappa^4c'\epsilon')$. Let $X$, $n\ge N_1$, $\phi$ and $h\le h_0$ be as in Lemma~\ref{lem:richplanes}, and suppose that a set $\mathfrak P$ of at least $\epsilon n\ge\epsilon'n$ planes each contain at least $\sigma n$ of the lines $\ell_{p,q}$. Let $R$, $Y$ and $N$ be as in Subsection~\ref{ss:near}.
+
+\emph{Rich isometries.} For $\Pi\in\mathfrak P$ let $H_\Pi$ be the indirect isometry of Lemma~\ref{lem:planes} and $g_\Pi=R\circ H_\Pi$, a direct isometry. Distinct planes give distinct $H_\Pi$, hence distinct $g_\Pi$. If $\ell_{p,q}\subset\Pi$, then $q=H_\Pi(p)$, so $p\in X\subset Y$ and $g_\Pi(p)=Rq\in Y$; distinct such pairs have distinct $p$. Hence $S=\{g_\Pi:\Pi\in\mathfrak P\}$ has $|S|=|\mathfrak P|\ge\epsilon'n$, and $m_g\ge\sigma n=2\kappa n\ge\kappa N$ for $g\in S$. By (G) a circle contains at most $3$ points of $X$ and $3$ of $RX$, so the hypothesis of Subsection~\ref{ss:rich} holds. Also $\kappa^2N\ge\kappa^2n>32$ and $\kappa N\ge2$.
+
+\emph{Energy.} Lemma~\ref{lem:L4}(b) and $N\le2n\le2|S|/\epsilon'$ give $\kappa^8|S|^4\le384|S|\mathcal E(S)/\epsilon'$, that is $\mathcal E(S)\ge c_0|S|^3$. Let $V=\max_a|S_a|$ and $H=\lfloor12/\kappa\rfloor$. Lemma~\ref{lem:L3} gives $|S\cap T_{z,w}|\le H$, and Proposition~\ref{prop:prrw} gives
+\[
+c_0|S|^3\le\mathcal E(S)\le C_R\big(V^{1/2}|S|^{5/2}+(V+12/\kappa)|S|^2\big).
+\]
+
+\emph{Case $V<c'|S|$.} Then $V^{1/2}|S|^{5/2}\le\mu|S|^3$ and $V|S|^2\le\mu|S|^3$. As $C_R\mu\le c_0/4$, we get $c_0|S|^3\le(c_0/2)|S|^3+(12C_R/\kappa)|S|^2$, so $|S|\le24C_R/(\kappa c_0)$. This contradicts $|S|\ge\epsilon'n>24C_R/(\kappa c_0)$.
+
+\emph{Case $V\ge c'|S|$.} A rotation class $F=S_a$ has $|F|\ge c'|S|\ge c'\epsilon'n$. Lemma~\ref{lem:L8} gives a set $\mathcal T$ of at least $\kappa^2c'\epsilon'n/2-1$ vectors $v\ne0$ with $\tau_v$ $\lambda$-rich, $\lambda=\kappa^2/2$. Since $\kappa\le1/2$, $c'\epsilon'\le1$ and $h\le h_0$, direct computation gives $64h\le\kappa^2/4$, $3072\pi^2h\le\lambda^2$ and, for $\rho=3072\pi^2h/\lambda^2=12288\pi^2h/\kappa^4$,
+\[
+2n(4\rho+12h)\le\frac{n\kappa^4c'\epsilon'}8 .
+\]
+Also $8/n\le\kappa^2/4$, so $64h+8/n\le\lambda$. Lemma~\ref{lem:L9} gives $|\mathcal T|\le(n\kappa^4c'\epsilon'/8+2)\cdot2/\kappa^2$. With the lower bound on $|\mathcal T|$ this gives $\kappa^4c'\epsilon'n\le4\kappa^2+16$, which contradicts $n\ge N_1$.
+
+Both cases are impossible, so fewer than $\epsilon n$ planes contain $\sigma n$ of the lines $\ell_{p,q}$. The constants $h_0$ and $N_1$ depend only on $\sigma$ and $\epsilon$. \qed
+
+\begin{remark}\label{rem:mplite-lean}
+In Lean, Lemma~\ref{lem:richplanes} is \path{MP.lem_richplanes'} (\path{Erdos655/MP/Assembly.lean}), with these constants, $\kappa=\min\{\sigma,1\}/2$ for every $\sigma>0$, and $C_R$ the constant of \path{MP.HypRudnevC} ($200006$ in \path{Final.lean}). The Lean statement asserts only $h_0>0$. Proposition~\ref{prop:prrw} is \path{MP.prnrw_SE2}, Lemmas~\ref{lem:L2} and \ref{lem:L3} are \path{MP.card_rich_directIsom_le} and \path{MP.card_torusCoset_le}; Lemma~\ref{lem:L4}(a) and (b) are \path{MP.exists_rich_pairs} and \path{MP.grpEnergy_ge}; Lemma~\ref{lem:L8} is \path{MP.many_rich_translations_of_vertical}; Lemma~\ref{lem:arcs} is \path{MP.matches_translation_in_arcs} with \path{MP.matchesCount_translation_le}; and Lemma~\ref{lem:L9} is \path{MP.card_rich_translations_le}, whose statement contains the bound on $|\mathcal T|$ only.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:main}}
+
+Suppose the theorem is false. Then for every integer $j\ge3$ there is a set $X_j$ of $n_j\ge j$ points satisfying (A2) and (G) with $2D_j<(1+1/j)n_j$. Then
+\[
+k_j=2D_j-n_j+1<\frac{n_j}j+1,\qquad\frac{k_j}{n_j}\to0,\qquad D_j<n_j .
+\]
+By Lemma~\ref{lem:poly}, after similarities there are bijections $\phi_j:X_j\to V_{n_j}$ moving every point by at most $h_j=2C_0(k_j+1)/n_j\to0$. By Lemma~\ref{lem:conic}, $M_2(X_j)\le\max\{4,(n_j/c_2)^{3/4}\}=o(n_j)$. Proposition~\ref{prop:energy} gives $E(X_j)=o(n_j^3)$. Lemma~\ref{lem:Elow} gives
+\[
+E(X_j)\ge\frac{n_j^2(n_j-1)^2}{D_j}>\frac{2n_j(n_j-1)^2}{1+1/j}=(2-o(1))\,n_j^3 .
+\]
+This contradiction proves the theorem. \qed
+
+\section{Formal statement, Lean correspondence, and verification status}\label{sec:lean}
+
+\subsection{Target statement and statement fidelity}\label{ss:fidelity}
+In Formal Conjectures \cite{FC} (main commit \texttt{28503fd}, 7 December 2026; the quoted text is the same as at commit \texttt{4cd9f908} used in r4; Apache-2.0; \path{FormalConjectures/ErdosProblems/655.lean} and \path{FormalConjecturesForMathlib/Geometry/2d.lean}), the target statement and its supporting definitions are:
+\begin{quote}\footnotesize
+\begin{alltt}
+def NonTrilinear (A : Set P) : Prop :=
+  A.Triplewise (fun x y z \(\mapsto\) \(\neg\) Collinear \(\R\) \{x, y, z\})
+
+def NoFourConcyclic (X : Set \(\R\sp{2}\)) : Prop :=
+  \(\forall\) T \(\subseteq\) X, T.ncard = 4 \(\to\) \(\neg\)Cospherical T
+
+def InGeneralPosition (X : Set \(\R\sp{2}\)) : Prop :=
+  NonTrilinear X \(\wedge\) NoFourConcyclic X
+
+def IsValid (X : Finset \(\R\sp{2}\)) : Prop :=
+  \(\forall\)\textsuperscript{e} (x \(\in\) X) (r > 0), \(\neg\)3 \(\le\) (Metric.sphere x r \(\cap\) X).ncard
+
+theorem erdos_655.variants.general_position :
+    \(\exists\) c > (0 : \(\R\)), \(\forall\)\textsuperscript{f} n in atTop, \(\forall\) (X : Finset \(\R\sp{2}\)), #X = n \(\to\)
+      IsValid X \(\to\) InGeneralPosition X \(\to\)
+      (1 + c) * n / 2 \(\le\) distinctDistances X
+\end{alltt}
+\end{quote}
+Here $\R^2$ is \texttt{EuclideanSpace $\R$ (Fin 2)}, \texttt{distanceSet X} is \texttt{X.offDiag.image} \texttt{(fun p $\mapsto$ dist p.1 p.2)}, and \texttt{distinctDistances X} is \texttt{\#(distanceSet X)}.
+
+Every detail matches Theorem~\ref{thm:main} and the informal wording of \cite{Er97e,EP}:
+\begin{enumerate}
+\item \emph{Pinned circles (\texttt{IsValid} vs.\ (A2)):} Because $r>0$, the centre $x$ never lies in \texttt{Metric.sphere x r}. For finite $X$, the bound $\neg(3\le |S(x,r)\cap X|)$ is equivalent to $a_x(r)\le 2$.
+\item \emph{General position (\texttt{InGeneralPosition} vs.\ (G)):} \texttt{Set.Triplewise} quantifies over distinct triples, so \texttt{NonTrilinear} forbids three collinear points. In $\R^2$, \texttt{Cospherical T} means $T$ lies on a common Euclidean circle (four distinct collinear points are not cospherical in Mathlib), so \texttt{NonTrilinear} $\wedge$ \texttt{NoFourConcyclic} is exactly (G).
+\item \emph{Distinct distances:} \texttt{X.offDiag} excludes diagonal pairs $(x,x)$, so $0\notin\cD(X)$, and therefore \texttt{distinctDistances X} equals $D(X)$.
+\item \emph{Quantifiers and casts:} \texttt{$\forall^f$ n in atTop} is equivalent to $\exists N\in\N,\,\forall n\ge N$, and the casts \texttt{n : $\N\to\R$} and \texttt{distinctDistances X : $\N\to\R$} yield $(1+c)n/2\le D(X)$.
+\item \emph{Small boundary cases:} The regular $n$-gon ($n\ge 4$) satisfies \texttt{IsValid} and determines $\lfloor n/2\rfloor$ distances, but fails \texttt{NoFourConcyclic}; the equilateral triangle ($n=3$) satisfies both \texttt{IsValid} and \texttt{InGeneralPosition} with $D=1=(n-1)/2$, confirming that large $n$ is necessary; three equally spaced collinear points satisfy \texttt{IsValid} and \texttt{NoFourConcyclic} but fail \texttt{NonTrilinear}; the origin together with an equilateral triangle satisfies \texttt{InGeneralPosition} but fails \texttt{IsValid} at $r=1$.
+\end{enumerate}
+Two independent checks (7 December 2026) compared the Lean theorem \path{Erdos655.erdos_655.variants.general_position} with Formal Conjectures main commit \texttt{28503fd}. The first compared the source text of the statement and of every definition it uses, and compiled a term of the Formal Conjectures statement, with its definitions copied verbatim, from the Lean theorem. The second compared the fully elaborated statement and definitions in both environments (\texttt{pp.all}, byte-identical output) and proved that the hypotheses hold for every $n$, with the points $(t,t^2)$, $1\le t\le n$. Both found the statements identical, with no weakening and no extra hypothesis. An earlier review (6 December 2026) found that \texttt{Challenge.lean} reproduces the Formal Conjectures definitions verbatim.
+
+\subsection{Mapping between the paper and Lean~4}
+Table~\ref{tab:lean-map} maps each component of this paper to its Lean~4 declaration.
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Paper-to-Lean correspondence as of 7 December 2026. Every item is proved, with no \texttt{sorry} and only the standard axioms. Modules are under \texttt{Erdos655/} unless named otherwise.}\label{tab:lean-map}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash\ttfamily\scriptsize}p{5.9cm} >{\raggedright\arraybackslash\ttfamily\scriptsize}p{3.9cm} >{\raggedright\arraybackslash}p{1.6cm} @{}}
+\toprule
+\normalfont\footnotesize Paper item & \normalfont\footnotesize Lean declaration & \normalfont\footnotesize Module & \normalfont\footnotesize Status \\
+\midrule
+Theorem~\ref{thm:main} (target) & erdos\_655\_general\_position\_stmt & Challenge.lean & Verbatim FC \\
+Theorem~\ref{thm:main} (proof) & erdos\_655.variants.general\_position, erdos\_655\_general\_position\_of\_rudnev & Final.lean, MainRudnev.lean & Proved \\
+Lemma~\ref{lem:disk} (disk counts) & lem\_disk & Setup.lean & Proved \\
+Lemma~\ref{lem:poly} (polygon) & lem\_poly, lem\_polyq & Setup.lean & Proved \\
+Lemma~\ref{lem:conic} (conics) & lem\_conic & Setup.lean & Proved \\
+Lemma~\ref{lem:Elow} (energy) & lem\_Elow & Setup.lean & Proved \\
+Lemma~\ref{lem:bad} (degenerate) & lem\_bad & Angular.lean & Proved \\
+Lemma~\ref{lem:select} (selection) & lem\_select & Angular.lean & Proved \\
+Lemma~\ref{lem:rich} ($m_f\ge 3$, $Q_{\rm tr}$) & lem\_rich, lem\_Qtr & Angular.lean & Proved \\
+Lemma~\ref{lem:lines} (rotations) & mem\_esLine\_rotPhi\_iff,\newline esLine\_injective & Lines3D.lean & Proved \\
+Lemma~\ref{lem:planes} (planes) & exists\_indirectIsom\_of\_plane,\newline card\_esLines\_in\_plane\_le & Lines3D.lean & Proved \\
+Lemma~\ref{lem:regulus} (reguli) & lem\_regulus & Lines3D.lean & Proved \\
+Lemma~\ref{lem:rot} (2-match rot.) & lem\_rot & Energy.lean & Proved \\
+Prop.~\ref{prop:energy} & erdos\_655\_general\_position\_of\_hypsq' & MainRudnev.lean & Proved \\
+\midrule
+Lemma~\ref{lem:richplanes} (rich planes) & MP.lem\_richplanes' & MP/Assembly.lean & Proved \\
+Prop.~\ref{prop:rudnev} (Rudnev over $\C$) & hypRudnevC, CPS.rudnevBound\_of\_bipartite & Final.lean, CPS/DeZeeuw.lean & Proved \\
+Lemmas~\ref{lem:generic}, \ref{lem:quadric} & CPS.exists\_generic, CPS.quadric\_good & CPS/DeZeeuw.lean & Proved \\
+Prop.~\ref{prop:prrw} (energy bound) & MP.prnrw\_SE2 & MP/PRNRW.lean & Proved \\
+Lemmas~\ref{lem:L2}, \ref{lem:L3} & MP.card\_rich\_directIsom\_le, MP.card\_torusCoset\_le & MP/Rich.lean & Proved \\
+Lemmas~\ref{lem:L4}, \ref{lem:L8} & MP.exists\_rich\_pairs, MP.grpEnergy\_ge, MP.many\_rich\_translations\_of\_vertical & MP/Energy.lean & Proved \\
+Lemmas~\ref{lem:arcs}, \ref{lem:L9} & MP.matches\_translation\_in\_arcs, MP.matchesCount\_translation\_le, MP.card\_rich\_translations\_le & MP/NearCircle.lean & Proved \\
+\midrule
+Thm.~\ref{thm:PTS} (qual.\ form) & thm\_PTSq : HypPTSq & PTS/Cor.lean & Proved \\
+Thm.~\ref{thm:PdZ} ($d=2$, $6/5$) & thm\_PdZ2w : HypPdZ2w & PdZ/Thm.lean & Proved \\
+Thm.~\ref{thm:CPS} (3D lines) & CPS.hypCPS : HypCPS & CPS/Final.lean & Proved \\
+Thm.~\ref{thm:bip} (bipartite, $\C$) & CPS.bipartite\_bound, CPS.few\_rich\_linesK & CPS/Bipartite.lean, CPS/RichLines.lean & Proved \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Lean formalisation status}
+The Lean~4 development uses Lean~4.35.0 (\path{leanprover/lean4:v4.35.0}) and Mathlib at commit
+\[
+\texttt{56a005855ea17e0b0958f73ec801ae140b0a1679}
+\]
+(development commit \texttt{dcb8d18}, 7 December 2026). The theorem \path{Erdos655.erdos_655.variants.general_position} in \path{Erdos655/Final.lean} states the Formal Conjectures statement verbatim and has no hypotheses. Its proof reads
+\begin{quote}\footnotesize
+\begin{alltt}
+theorem hypRudnevC : MP.HypRudnevC :=
+  CPS.hypRudnevC_of_bipartite (CPS.bipartite_bound CPS.few_rich_linesK)
+theorem erdos_655_general_position : erdos_655_general_position_stmt :=
+  erdos_655_general_position_of_rudnev hypRudnevC
+\end{alltt}
+\end{quote}
+and \path{erdos_655_general_position_of_rudnev} applies the argument of Sections~4 and \ref{sec:mplite} with \path{thm_PTSq}, \path{thm_PdZ2w} and \texttt{CPS.hypCPS}. Every outside theorem of Section~2 is thus proved in the development, in the form the proof uses, not assumed. The verification record:
+\begin{itemize}
+\item \texttt{\#print axioms} lists only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} (\path{Erdos655/AxiomsFinal.lean}). An audit of all 1,309 theorems and definitions in the namespace \texttt{Erdos655} finds no other axiom. The source contains no \texttt{sorry}, \texttt{admit}, \texttt{axiom} declaration, \path{native_decide}, \path{implemented_by}, \texttt{extern} or \texttt{unsafe}.
+\item Both checks of Subsection~\ref{ss:fidelity} rebuilt the development from a fresh tree (56 modules, \texttt{Build completed successfully}, 9104 jobs) and replayed all 56 modules with \texttt{leanchecker}. The second also checked the 72,178 declarations of the main theorem's closure with the independent kernel \texttt{nanoda}, without error.
+\item Size, excluding Mathlib: 23,376 new non-blank lines under \path{Erdos655/}: top-level modules 5,739 (\texttt{Setup}, \texttt{Angular}, \texttt{Lines3D}, \texttt{Energy}, \texttt{MainRudnev}, \texttt{Final} and others), \path{PTS/} 6,520, \path{PdZ/} 2,581, \path{CPS/} 6,931 (Theorems~\ref{thm:CPS} and \ref{thm:bip}, Proposition~\ref{prop:rudnev}) and \path{MP/} 1,605 (Subsections~\ref{ss:prrw}--\ref{ss:assembly}). \texttt{Challenge.lean} (52 non-blank lines) holds the definitions and the statement reused from Formal Conjectures.
+\item In place of Theorem~\ref{thm:PdZ} the development proves a self-contained degree-$2$ bound with exponent $6/5$, $D(S)\ge|S|^{6/5}/(9.6\times10^7)$, which suffices (Remark~\ref{rem:conic-exp}). Of Theorem~\ref{thm:PTS} it proves the qualitative form used (Remark~\ref{rem:interface}).
+\end{itemize}
+The development builds on Lean~4.35.0, while Formal Conjectures main uses Lean~4.33.1 with a different Mathlib commit; the definitions are copied into \texttt{Challenge.lean}, and the checks above compare them with Formal Conjectures main.
+
+\section{Provenance, prior art, use of AI, and licence}\label{sec:prov}
+
+\subsection{Prior-art and novelty check}
+Novelty check (2026-12-06 22:11 ET): targeted search of Erd\H{o}s's source paper \cite{Er97e}, arXiv, HAL, aiXiv, MathOverflow, zbMATH Open, OpenAlex, \path{erdosproblems.com/655} (via \path{teorth/erdosproblems} commit \texttt{3c68f89}), Formal Conjectures (commit \texttt{4cd9f908}), the Palomar registry, and public mathematical repositories found no prior resolution of the general-position variant \path{erdos_655.variants.general_position}. A repeat search (2026-12-07 04:05 ET) of GitHub (Formal Conjectures issues and pull requests included), arXiv with the source of each hit, HAL and aiXiv found 68 items and no resolution; the newest outside items are an open reduction step on Left to Solve (29 November 2026) and an update of \path{teorth/erdosproblems} that keeps the formal status open (6 December 2026).
+
+The prior literature on Problem \#655 establishes the following distinct points:
+\begin{itemize}
+\item Erd\H{o}s and Pach posed the problem in \cite{Er97e}; T.~F. Bloom records it at \cite{EP} as open and notes that a general-position condition was presumably intended.
+\item Z.~Hunter observed that the regular $n$-gon refutes the literal printed statement \cite{EP,FC}; Formal Conjectures marks \path{erdos_655} as solved by Hunter's construction while keeping \path{erdos_655.variants.general_position} open.
+\item P.~Chojecki \cite{Ch26} proved that $\lfloor n/2\rfloor$ is the exact minimum under (A2) alone (and under convexity or non-collinearity alone) and left the general-position variant open.
+\item An independent partial note (28 November 2026) examined the zero-defect case and explicitly recorded that it did not settle the problem.
+\end{itemize}
+
+\subsection{Attribution of outside results}
+Every external result used in this paper is credited to its original authors:
+\begin{itemize}
+\item Problem formulation and counterexample to the printed statement: P.~Erd\H{o}s and J.~Pach \cite{Er97e}; T.~F. Bloom \cite{EP}; Z.~Hunter \cite{EP,FC}; P.~Chojecki \cite{Ch26}; Formal Conjectures contributors \cite{FC} (Apache-2.0).
+\item Polygon stability: T.~Pham, T.~D. Tran and C.-Y. Shen \cite[Corollary~1.3]{PTS}, used through its qualitative consequence (Remark~\ref{rem:interface}); angular localisation follows T.~Pham and C.-Y. Shen \cite{PS}.
+\item Distinct distances on conics: J.~Pach and F.~de~Zeeuw \cite[Theorem~1.1]{PdZ}, used at degree $2$ (Lemma~\ref{lem:conic}).
+\item Rich rigid motions: S.~Mansfield and J.~Passant \cite[Theorem~1.6]{MP} gave the input for Lemma~\ref{lem:richplanes} in revisions r1--r4, and Section~\ref{sec:mplite} follows their energy route. The energy bound in the affine group: G.~Petridis, O.~Roche-Newton, M.~Rudnev and A.~Warren \cite[Theorem~2.1, Corollary~2.2]{PRRW} (Proposition~\ref{prop:prrw}).
+\item Point--plane incidences: M.~Rudnev \cite[Theorem~3]{Ru}; the reduction to line intersections and the bipartite Guth--Katz bound: F.~de~Zeeuw \cite[Theorem~1.1, Lemmas~2.1 and 3.1]{dZ}, after J.~Koll\'ar \cite{Ko}; the doubly ruled surface analysis in the Lean proof of Theorem~\ref{thm:bip}: after L.~Guth and J.~Zahl \cite{GZ} (Subsection~\ref{ss:rudnev}, Remark~\ref{rem:bip-lean}).
+\item Planar rotations as lines in $\R^3$ and 3D line-incidence bounds: Gy.~Elekes and M.~Sharir \cite{ES}; L.~Guth and N.~H. Katz \cite[Theorem~2.10]{GK}; M.~Sharir and N.~Solomon \cite{SS}; J.~Cardinal, M.~S. Payne and N.~Solomon \cite[Theorem~3.4]{CPS} (Lemmas~\ref{lem:lines}--\ref{lem:rot}).
+\end{itemize}
+
+\subsection{Use of AI and authorship}
+AI language models were used across the workflow as follows:
+\begin{itemize}
+\item \emph{Proof discovery and initial drafting:} Large language models (Claude) proposed the contradiction architecture combining Theorem~\ref{thm:PTS} with the Elekes--Sharir energy upper bound and drafted the proofs of Sections~3, 4 and 6 (r1--r3).
+\item \emph{Independent checking:} Separate model sessions independently audited the proofs, constants and limits across two referee rounds (5 December 2026), re-derived the proof chain of \cite[Corollary~1.3]{PTS} directly from its source, and performed a cold statement-fidelity audit against Formal Conjectures and the four external papers (6 December 2026).
+\item \emph{Lean~4 formalisation:} Large language models (Claude) produced the Lean~4 modules summarised in Section~\ref{sec:lean}, including the MP-lite route, checked by the Lean~4.35.0 kernel; two independent model sessions checked the final statement against Formal Conjectures (7 December 2026).
+\item \emph{Manuscript revision r4:} Statement alignment, Lean correspondence, prior-art documentation and typesetting for revision r4 were prepared with AI assistance (Gemini) from the checked r3 manuscript.
+\item \emph{Manuscript revision r5:} Section~\ref{sec:mplite} and the updates of Sections~1, 2, 4, \ref{sec:lean} and \ref{sec:prov} were written with AI assistance (Claude) from the checked Lean development, lemma by lemma.
+\end{itemize}
+AI systems are not authors of this paper. The human authors, Max Guillabert (\texttt{max@crxfx.com}) and C.~Camelo (University of Warwick, \texttt{u5686400@live.warwick.ac.uk}), take responsibility for the manuscript and answer questions about it; this revision (r5) is prepared for C.~Camelo's review.
+
+\subsection{Revision history, citation, and licence}
+\emph{Revision history.} Revisions r1--r3 (5 December 2026, 8 pages) established the proof of Sections~2--4 and 6 and passed two independent verification rounds. Revision r4 (6 December 2026) aligns Theorem~\ref{thm:main} explicitly with Formal Conjectures \path{erdos_655.variants.general_position}, adds Section~\ref{sec:lean} (verbatim target, statement fidelity, Lean correspondence and current Lean status) and Section~\ref{sec:prov} (dated prior-art audit, DOIs, per-step AI disclosure, citation block and licence), and removes non-academic affiliations. Revision r5 (7 December 2026) replaces the Mansfield--Passant input by the MP-lite route (Section~\ref{sec:mplite}): Lemma~\ref{lem:richplanes} takes the near-polygon hypothesis and is proved from Rudnev's point--plane bound over $\C$, derived from a bipartite Guth--Katz bound by de Zeeuw's reduction. It records the complete Lean proof with no hypotheses, and cites the Guth--Katz two-rich bound by its number in arXiv:1011.4105v3, \cite[Theorem~2.10]{GK} (r4 cited Theorem~2.11, the number used in \cite{CPS}).
+
+\emph{Licence.} The text of this manuscript is made available under the Creative Commons Attribution 4.0 International Licence (CC BY 4.0). The verbatim Lean~4 excerpts in Section~\ref{sec:lean} are reproduced from Formal Conjectures \cite{FC} under the Apache License, Version~2.0.
+
+\emph{Suggested Bib\TeX{} entry.}
+\begin{quote}\footnotesize
+\begin{alltt}
+@misc\{GuillabertCamelo2026Erdos655,
+  author = \{Max Guillabert and C. Camelo\},
+  title  = \{Erd\{\textbackslash{}H\{o\}\}s Problem \#655 in general position: distinct
+            distances for planar point sets with at most two points
+            on each pinned circle\},
+  year   = \{2026\},
+  month  = dec,
+  note   = \{Revision r5 (7 December 2026). Proves Formal Conjectures
+            erdos\_655.variants.general\_position; AI-assisted proof
+            and complete Lean 4.35.0 proof (no hypotheses, standard
+            axioms)\}
+\}
+\end{alltt}
+\end{quote}
+
+\begin{thebibliography}{PRRW22}
+
+\bibitem[Bl]{EP}
+T.~F. Bloom, \emph{Erd\H{o}s problems}, Problem~655, \url{https://www.erdosproblems.com/655}.
+
+\bibitem[Ch26]{Ch26}
+P.~Chojecki, \emph{Erd\H{o}s Problem \#655 and its natural repairs: exact resolutions, historical sources, and open variants}, research note, 22 April 2026.
+
+\bibitem[CPS16]{CPS}
+J.~Cardinal, M.~S. Payne and N.~Solomon, \emph{Ramsey-type theorems for lines in 3-space}, Discrete Math.\ Theor.\ Comput.\ Sci.\ \textbf{18} (2016), no.~3, Paper No.~14; doi:10.46298/dmtcs.1367; arXiv:1512.03236v2.
+
+\bibitem[dZ16]{dZ}
+F.~de~Zeeuw, \emph{A short proof of Rudnev's point-plane incidence bound}, preprint, arXiv:1612.02719v1, 2016.
+
+\bibitem[Er97e]{Er97e}
+P.~Erd\H{o}s, \emph{Some of my favourite unsolved problems}, Math.\ Japon.\ \textbf{46} (1997), no.~3, 527--537.
+
+\bibitem[ES11]{ES}
+Gy.~Elekes and M.~Sharir, \emph{Incidences in three dimensions and distinct distances in the plane}, Combin.\ Probab.\ Comput.\ \textbf{20} (2011), no.~4, 571--608; doi:10.1017/S0963548311000137; arXiv:1005.0982v1.
+
+\bibitem[FC]{FC}
+{\raggedright The Formal Conjectures Authors, files \path{FormalConjectures/ErdosProblems/655.lean} and \path{FormalConjecturesForMathlib/Geometry/2d.lean}, statements \path{erdos_655} and \path{erdos_655.variants.general_position}, \url{https://github.com/google-deepmind/formal-conjectures}, commit \texttt{4cd9f908}, accessed 5 December 2026, Apache-2.0.\par}
+
+\bibitem[GK15]{GK}
+L.~Guth and N.~H. Katz, \emph{On the Erd\H{o}s distinct distances problem in the plane}, Ann.\ of Math.\ (2) \textbf{181} (2015), no.~1, 155--190; doi:10.4007/annals.2015.181.1.2; arXiv:1011.4105v3. Theorem numbers refer to arXiv:1011.4105v3.
+
+\bibitem[GZ18]{GZ}
+L.~Guth and J.~Zahl, \emph{Algebraic curves, rich points, and doubly-ruled surfaces}, Amer.\ J.\ Math.\ \textbf{140} (2018), no.~5, 1187--1229; doi:10.1353/ajm.2018.0028; arXiv:1503.02173v2.
+
+\bibitem[Ko15]{Ko}
+J.~Koll\'ar, \emph{Szemer\'edi--Trotter-type theorems in dimension $3$}, Adv.\ Math.\ \textbf{271} (2015), 30--61; doi:10.1016/j.aim.2014.11.014; arXiv:1405.2243v3.
+
+\bibitem[MP24]{MP}
+S.~Mansfield and J.~Passant, \emph{A structural theorem for sets with few triangles}, Combinatorica \textbf{44} (2024), 155--178; doi:10.1007/s00493-023-00066-z; arXiv:2206.09740v2. Theorem numbers refer to arXiv:2206.09740v2.
+
+\bibitem[PdZ17]{PdZ}
+J.~Pach and F.~de~Zeeuw, \emph{Distinct distances on algebraic curves in the plane}, Combin.\ Probab.\ Comput.\ \textbf{26} (2017), no.~1, 99--117; doi:10.1017/S0963548316000225; arXiv:1308.0177v4.
+
+\bibitem[PRRW22]{PRRW}
+G.~Petridis, O.~Roche-Newton, M.~Rudnev and A.~Warren, \emph{An energy bound in the affine group}, Int.\ Math.\ Res.\ Not.\ IMRN \textbf{2022}, no.~2, 1154--1172; doi:10.1093/imrn/rnaa130; arXiv:1911.03401v2.
+
+\bibitem[PS26]{PS}
+T.~Pham and C.-Y. Shen, \emph{On the distance problem of Erd\H{o}s and Davies}, preprint, arXiv:2611.40303v1, 2026.
+
+\bibitem[PTS26]{PTS}
+T.~Pham, T.~D. Tran and C.-Y. Shen, \emph{When does an $n$-point set look like a regular $n$-gon?}, preprint, arXiv:2612.00068v1, 2026.
+
+\bibitem[Ru18]{Ru}
+M.~Rudnev, \emph{On the number of incidences between points and planes in three dimensions}, Combinatorica \textbf{38} (2018), no.~1, 219--254; doi:10.1007/s00493-016-3329-6; arXiv:1407.0426v5.
+
+\bibitem[SS18]{SS}
+M.~Sharir and N.~Solomon, \emph{Incidences between points and lines in three dimensions}, in: New Trends in Intuitive Geometry, Bolyai Soc.\ Math.\ Stud.\ \textbf{27}, Springer, Berlin, 2018, 359--383; doi:10.1007/978-3-662-57412-6\_15; arXiv:1501.02544v1.
+
+\end{thebibliography}
+
+\end{document}

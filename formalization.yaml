@@ -1,0 +1,143 @@
+version: "v0.4"
+project:
+  name: "Erdős Problem 655 in general position"
+  description: >-
+    A Lean 4 proof of the general-position variant of Erdős Problem 655, recorded in Formal
+    Conjectures as erdos_655.variants.general_position. There is c > 0 such that, for every large n,
+    every set X of n points in the plane in which no circle centred at a point of X contains three
+    other points of X, no three points are collinear and no four lie on a circle, determines at least
+    (1 + c) n / 2 distinct distances. The proof has no hypotheses: the outside results it uses
+    (Pham–Tran–Shen, Pach–de Zeeuw at degree 2, the Guth–Katz bound on rich lines, Rudnev's
+    point–plane bound over the complex numbers) are proved in this development. The printed
+    statement without general position is false (the regular n-gon) and is not addressed.
+  authors:
+    - "Max Guillabert"
+  responsible_maintainers:
+    - "Max Guillabert"
+  license: "Apache-2.0"
+classification:
+  arxiv: ["math.CO", "math.MG"]
+  msc2020: ["52C10"]
+sources:
+  - title: "Erdős Problem #655 in general position: distinct distances for planar point sets with at most two points on each pinned circle"
+    authors: ["Max Guillabert", "C. Camelo"]
+    type: paper
+    location: "https://github.com/max-otc/crx-erdos-655/blob/main/paper/erdos-655-r5.pdf"
+    relationship: formalizes
+    author_endorsement: other
+    note: "Revision r5, 7 December 2026 (r3 of 5 December 2026 gave the proof). Max Guillabert, a source author, maintains this formalisation."
+  - title: "When does an n-point set look like a regular n-gon?"
+    authors: ["T. Pham", "T. D. Tran", "C.-Y. Shen"]
+    type: paper
+    location: "arXiv:2612.00068"
+    relationship: adapts
+    author_endorsement: not-contacted
+    note: "Corollary 1.3, in the qualitative form used by the proof (Erdos655/PTS, thm_PTSq)."
+  - title: "Distinct distances on algebraic curves in the plane"
+    authors: ["J. Pach", "F. de Zeeuw"]
+    type: paper
+    location: "Combin. Probab. Comput. 26 (2017), 99-117; arXiv:1308.0177"
+    relationship: adapts
+    author_endorsement: not-contacted
+    note: "Theorem 1.1 at degree 2 (Erdos655/PdZ, thm_PdZ2w)."
+  - title: "On the number of incidences between points and planes in three dimensions"
+    authors: ["M. Rudnev"]
+    type: paper
+    location: "Combinatorica 38 (2018), 219-254; arXiv:1407.0426"
+    relationship: adapts
+    author_endorsement: not-contacted
+    note: "Theorem 3 over the complex numbers, in the form used by the proof (Erdos655.hypRudnevC)."
+  - title: "A short proof of Rudnev's point-plane incidence bound"
+    authors: ["F. de Zeeuw"]
+    type: paper
+    location: "arXiv:1612.02719"
+    relationship: adapts
+    author_endorsement: not-contacted
+    note: "The reduction to line intersections and the bipartite Guth–Katz bound (Erdos655/CPS/DeZeeuw.lean, Erdos655/CPS/Bipartite.lean)."
+  - title: "On the Erdős distinct distances problem in the plane"
+    authors: ["L. Guth", "N. H. Katz"]
+    type: paper
+    location: "Ann. of Math. 181 (2015), 155-190; arXiv:1011.4105"
+    relationship: adapts
+    author_endorsement: not-contacted
+    note: "Theorem 2.10 (rich lines) over a field (Erdos655/CPS)."
+  - title: "Ramsey-type theorems for lines in 3-space"
+    authors: ["J. Cardinal", "M. S. Payne", "N. Solomon"]
+    type: paper
+    location: "Discrete Math. Theor. Comput. Sci. 18 (2016), no. 3; arXiv:1512.03236"
+    relationship: adapts
+    author_endorsement: not-contacted
+    note: "Theorem 3.4 (Erdos655/CPS)."
+  - title: "Incidences in three dimensions and distinct distances in the plane"
+    authors: ["Gy. Elekes", "M. Sharir"]
+    type: paper
+    location: "Combin. Probab. Comput. 20 (2011), 571-608; arXiv:1005.0982"
+    relationship: adapts
+    author_endorsement: not-contacted
+    note: "Planar rotations as lines in three dimensions (Erdos655/Lines3D.lean)."
+  - title: "An energy bound in the affine group"
+    authors: ["G. Petridis", "O. Roche-Newton", "M. Rudnev", "A. Warren"]
+    type: paper
+    location: "Int. Math. Res. Not. IMRN 2022, 1154-1172; arXiv:1911.03401"
+    relationship: adapts
+    author_endorsement: not-contacted
+    note: "Theorem 2.1 and Corollary 2.2, for rigid motions of the plane (Erdos655/MP/PRNRW.lean)."
+  - title: "A structural theorem for sets with few triangles"
+    authors: ["S. Mansfield", "J. Passant"]
+    type: paper
+    location: "Combinatorica 44 (2024), 155-178; arXiv:2206.09740"
+    relationship: other
+    note: "Revisions r1-r4 of the paper used Theorem 1.6 as an input. The Lean proof follows their energy route (Erdos655/MP) and does not use the theorem."
+  - title: "Algebraic curves, rich points, and doubly-ruled surfaces"
+    authors: ["L. Guth", "J. Zahl"]
+    type: paper
+    location: "Amer. J. Math. 140 (2018), 1187-1229; arXiv:1503.02173"
+    relationship: background
+    note: "The doubly ruled surface analysis in Erdos655/CPS follows this paper."
+  - title: "Some of my favourite unsolved problems"
+    authors: ["P. Erdős"]
+    type: paper
+    location: "Math. Japon. 46 (1997), 527-537"
+    relationship: background
+    note: "Source of the problem (with J. Pach)."
+  - title: "Erdős Problem 655"
+    authors: ["T. F. Bloom"]
+    type: other
+    location: "https://www.erdosproblems.com/655"
+    relationship: background
+    contributors:
+      - name: "Z. Hunter"
+        role: "the regular n-gon, a counterexample to the printed statement"
+    note: "The problem page names the general-position reading as presumably intended."
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/655.lean"
+    relationship: other
+    note: "Formal statement erdos_655.variants.general_position, open in Formal Conjectures. Challenge.lean copies it and its definitions (FormalConjecturesForMathlib Geometry/2d.lean, Geometry/Metric.lean, Data/Set/Triplewise.lean) over Mathlib alone."
+  - id: "https://github.com/AlperTheKing/formal-conjectures/blob/4aaaf544b6ed0ef22580787a8d8a19e85dc49556/FormalConjectures/ErdosProblems/655.lean"
+    relationship: independent
+    note: "A formal disproof of the printed statement erdos_655 (the regular n-gon). A different statement."
+status:
+  scope: "erdos_655.variants.general_position only."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+  main_results:
+    - "Erdos655.erdos_655.variants.general_position"
+automation:
+  methods:
+    - method: agent
+      models: ["Claude (Anthropic)", "Gemini (Google)"]
+      framework: "Claude Code; Google Antigravity"
+      tool_setup: "The proof, the paper drafts and the Lean development were found and written by AI systems in a research process run by CRX."
+  notes: "No human referee has reviewed the Lean development."
+fidelity:
+  divergences: >-
+    None. Challenge.lean copies the Formal Conjectures definitions and statement. The Formal
+    Conjectures attribute line is omitted.
+review:
+  status: agent-reviewed
+  notes: "Two independent checks on 2026-12-07 (Lean v4.35.0, Mathlib 56a0058) found that the theorem proves the Formal Conjectures statement on main 28503fd: fully elaborated statement identical (pp.all diff empty), axioms propext, Classical.choice and Quot.sound only, no soundness hazards, hypotheses satisfiable for every n. Kernel replay: lean4checker on all modules and nanoda (independent kernel), no errors. Palomar's own Comparator check follows submission."
+acknowledgements: >-
+  The authors of the results listed under sources; the Formal Conjectures authors for the statement;
+  Z. Hunter for the counterexample to the printed statement; the Mathlib community. Research
+  process run by CRX (https://crxfx.com).
